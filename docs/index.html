@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer Dixit</title>
+<meta name="description" content="Installer Dixit en trois étapes : la carte, l'application, puis la liaison entre les deux.">
+<link rel="icon" href="images/logo.png">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  :root { --fond:#eff3f8; --bloc:#fff; --texte:#1a2230; --doux:#4a5461; --bleu:#1565c0; --clair:#d6e5fb; --trait:#dde4ec; --vert:#1b6e3c; --orange:#b34700; color-scheme:light dark }
+  @media (prefers-color-scheme:dark) { :root { --fond:#101418; --bloc:#1c2127; --texte:#e8edf3; --doux:#bfc7d1; --bleu:#9cc4ff; --clair:#1d3f6e; --trait:#333a43; --vert:#7fd6a0; --orange:#ffb27a } }
+  * { box-sizing:border-box }
+  html { scroll-behavior:smooth }
+  body { margin:0; background:var(--fond); color:var(--texte); font:17px/1.55 system-ui,"Segoe UI",Roboto,sans-serif }
+  main { max-width:760px; margin:auto; padding:0 16px 64px }
+  header { background:#1565c0; color:#fff; text-align:center; padding:28px 16px 36px; margin-bottom:28px }
+  header img { width:170px; height:auto }
+  h1 { margin:4px 0; font-size:2.1rem } header p { margin:0 auto; max-width:34em; font-size:1.1rem }
+  section { background:var(--bloc); border-radius:20px; padding:24px; margin-bottom:20px }
+  h2 { display:flex; align-items:center; gap:14px; margin:0 0 12px; font-size:1.45rem; line-height:1.25 }
+  h2 b { flex:none; width:42px; height:42px; border-radius:50%; background:#1565c0; color:#fff; display:grid; place-items:center }
+  h3 { margin:22px 0 6px; font-size:1.1rem }
+  ol,ul { padding-left:1.3em; margin:10px 0 } li { margin:7px 0 }
+  a { color:var(--bleu) }
+  img { max-width:100%; height:auto; border-radius:14px }
+  figure { margin:16px 0; text-align:center }
+  .gestes { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; list-style:none; padding:0; counter-reset:g }
+  .gestes li { margin:0; background:var(--fond); border-radius:14px; padding:14px 10px; text-align:center; counter-increment:g }
+  .gestes li::before { content:counter(g); display:grid; place-items:center; width:30px; height:30px; margin:0 auto 6px; border-radius:50%; background:var(--clair); color:var(--texte); font-weight:700 }
+  .bouton,button.bouton { display:block; width:100%; border:0; border-radius:16px; padding:17px; background:#1565c0; color:#fff; font:600 1.1rem system-ui,"Segoe UI",sans-serif; text-align:center; text-decoration:none; cursor:pointer }
+  .bouton:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid var(--orange); outline-offset:3px }
+  .note { border-left:4px solid var(--bleu); padding:4px 0 4px 14px; color:var(--doux) }
+  .refus { background:var(--fond); border-radius:14px; padding:14px; color:var(--orange); font-weight:600 }
+  .fait { color:var(--vert); font-weight:600 }
+  table { border-collapse:collapse; width:100% } td,th { text-align:left; padding:9px 6px; border-bottom:1px solid var(--trait); vertical-align:top }
+  .voyant { display:inline-block; width:15px; height:15px; border-radius:50%; background:#f59e0b; vertical-align:-1px; margin-right:8px }
+  .lent { animation:c 2s steps(1) infinite } .vite { animation:c .2s steps(1) infinite } .eclats { animation:c .4s steps(1) infinite }
+  @keyframes c { 50% { opacity:.12 } }
+  @media (prefers-reduced-motion:reduce) { .voyant { animation:none } html { scroll-behavior:auto } }
+  summary { cursor:pointer; font-weight:600; padding:12px 0 } details { border-bottom:1px solid var(--trait) } details:last-child { border:0 }
+  @media (max-width:520px) { .gestes { grid-template-columns:1fr } section { padding:18px } }
+</style>
+</head>
+<body>
+<header>
+  <img src="images/manchot.png" alt="" width="340" height="374">
+  <h1>Installer Dixit</h1>
+  <p>Trois étapes, une dizaine de minutes, aucune connaissance technique. Rien à installer sur l'ordinateur.</p>
+</header>
+<main>
+
+<section>
+  <h2>Ce qu'il faut</h2>
+  <ul>
+    <li><strong>Un téléphone Android</strong> (version 12 ou plus récente).</li>
+    <li><strong>Un ordinateur</strong> avec Chrome, Edge ou Firefox, pour préparer la carte.</li>
+    <li><strong>Une carte Seeed Studio XIAO ESP32S3</strong>, avec sa petite antenne. Elle se trouve en ligne pour une dizaine d'euros. Prends bien le modèle «&nbsp;S3&nbsp;».</li>
+    <li><strong>Un câble USB-C qui transmet les données.</strong> Certains câbles ne font que recharger : la carte resterait invisible.</li>
+    <li><strong>Un compte <a href="https://elevenlabs.io">ElevenLabs</a></strong>, le service qui transforme la voix en texte.</li>
+  </ul>
+  <figure><img src="images/carte.png" alt="La carte vue de dessus, prise USB en haut. À gauche de la prise, le bouton R (RESET). À droite, le bouton B (BOOT) et, dessous, le voyant. En bas à gauche, la prise de l'antenne." width="1200" height="900"></figure>
+</section>
+
+<section id="carte">
+  <h2><b>1</b> Préparer la carte</h2>
+  <p>À faire une seule fois, sur l'ordinateur.</p>
+  <h3>Clipser l'antenne</h3>
+  <p>Pose la petite prise ronde de l'antenne sur celle de la carte, en bas à gauche. Engage un bord, puis appuie doucement sur l'autre.</p>
+  <h3>Brancher la carte en tenant B</h3>
+  <ol class="gestes">
+    <li>Avec un ongle, <strong>appuie sur B</strong> et garde-le enfoncé.</li>
+    <li><strong>Branche</strong> la carte à l'ordinateur.</li>
+    <li><strong>Relâche B.</strong> Aucun voyant ne clignote : c'est normal.</li>
+  </ol>
+  <h3>Installer le programme</h3>
+  <esp-web-install-button manifest="carte/manifest.json">
+    <button class="bouton" slot="activate">Installer Dixit sur la carte</button>
+    <p class="refus" slot="unsupported">Ce navigateur ne peut pas parler à la carte. Ouvre cette page sur un ordinateur, avec Chrome, Edge ou Firefox.</p>
+    <p class="refus" slot="not-allowed">Cette page doit être ouverte depuis son adresse en https.</p>
+  </esp-web-install-button>
+  <p>Les fenêtres qui s'ouvrent sont en anglais. Voici quoi toucher :</p>
+  <ol>
+    <li>Choisis la ligne «&nbsp;USB JTAG/serial debug unit&nbsp;» (ou «&nbsp;ESP32&nbsp;»), puis <strong>Connexion</strong>.</li>
+    <li><strong>Install Dixit</strong>.</li>
+    <li>«&nbsp;Erase device&nbsp;» : laisse la case vide, puis <strong>Next</strong>.</li>
+    <li><strong>Install</strong>. Attends «&nbsp;Installation complete!&nbsp;», une minute environ, sans débrancher.</li>
+  </ol>
+  <p><strong>Débranche la carte, puis rebranche-la</strong>, cette fois sans toucher à B.</p>
+  <p class="fait">✓ Le voyant clignote lentement : la carte est prête et attend le téléphone.</p>
+</section>
+
+<section id="application">
+  <h2><b>2</b> Installer l'application</h2>
+  <p>Sur le téléphone, ouvre cette page puis touche :</p>
+  <a class="bouton" href="https://github.com/masktell/Dixit/releases/latest/download/dixit.apk">Télécharger Dixit pour Android</a>
+  <ol>
+    <li>Ouvre le fichier téléchargé. Le téléphone peut prévenir que le fichier est «&nbsp;potentiellement dangereux&nbsp;», car il ne vient pas du Play Store : accepte.</li>
+    <li>S'il le demande, autorise le navigateur à installer des applications, puis touche «&nbsp;Installer&nbsp;».</li>
+  </ol>
+</section>
+
+<section id="liaison">
+  <h2><b>3</b> Relier le tout</h2>
+  <p>Ouvre Dixit et touche ⚙. La «&nbsp;Mise en route&nbsp;» te guide :</p>
+  <figure><img src="images/mise-en-route.png" alt="Trois écrans de l'application : la mise en route et ses trois étapes, l'ajout de la clé, puis la vérification du clavier." width="1180" height="745"></figure>
+  <h3>Ajouter la clé ElevenLabs</h3>
+  <p>La clé est un long mot de passe qui relie Dixit à ton compte. L'application ouvre la bonne page : crée la clé, copie-la, puis colle-la dans Dixit.</p>
+  <h3>Associer la carte, en Bluetooth</h3>
+  <ol>
+    <li>La carte étant branchée à l'ordinateur, touche «&nbsp;Associer la carte&nbsp;» et accepte les autorisations.</li>
+    <li>Appuie <strong>brièvement</strong> sur B : le voyant clignote vite, pendant 60 secondes.</li>
+    <li>Touche «&nbsp;Associer&nbsp;». Si Android propose l'association, accepte.</li>
+  </ol>
+  <p class="fait">✓ Le voyant reste allumé : le téléphone et la carte se reconnaîtront désormais seuls.</p>
+  <h3>Vérifier le clavier</h3>
+  <p>Choisis le clavier de l'ordinateur (AZERTY France au départ), place le curseur dans un document vide et lance la phrase d'essai. Si elle est identique, c'est fini.</p>
+  <p><strong>Pour dicter :</strong> place le curseur là où le texte doit s'écrire, maintiens l'écran du téléphone, parle, relâche.</p>
+</section>
+
+<section id="voyant">
+  <h2>Ce que dit le voyant</h2>
+  <table>
+    <tr><td><span class="voyant lent"></span>Clignote lentement</td><td>La carte attend le téléphone</td></tr>
+    <tr><td><span class="voyant vite"></span>Clignote vite</td><td>Elle accepte un nouveau téléphone, pendant 60 secondes</td></tr>
+    <tr><td><span class="voyant"></span>Reste allumé</td><td>Le téléphone est connecté</td></tr>
+    <tr><td><span class="voyant eclats"></span>Trois éclats</td><td>Tous les téléphones ont été oubliés</td></tr>
+  </table>
+</section>
+
+<section id="aide">
+  <h2>En cas de problème</h2>
+  <details><summary>La carte n'apparaît pas dans la liste du navigateur</summary><p>Débranche-la, puis recommence en tenant B <em>avant</em> de brancher et jusqu'à la fin du branchement. Si rien ne change, essaie un autre câble : beaucoup ne servent qu'à recharger. Branche la carte directement à l'ordinateur, sans multiprise USB.</p></details>
+  <details><summary>«&nbsp;Installation failed&nbsp;» ou «&nbsp;Failed to initialize&nbsp;»</summary><p>Débranche la carte, rebranche-la en tenant B et relance. Ferme aussi les autres programmes qui pourraient utiliser la carte, comme Arduino.</p></details>
+  <details><summary>Le téléphone ne trouve pas la carte</summary><p>Vérifie que la carte est branchée, que le Bluetooth du téléphone est activé et que l'antenne est clipsée. Le voyant doit clignoter vite : sinon, appuie de nouveau brièvement sur B. Un seul téléphone se connecte à la fois.</p></details>
+  <details><summary>L'association est refusée</summary><p>Dans les réglages Bluetooth du téléphone, oublie «&nbsp;Dixit&nbsp;», puis recommence. Pour repartir de zéro, maintiens B pendant 10 secondes, carte branchée : trois éclats confirment que tous les téléphones sont oubliés.</p></details>
+  <details><summary>Des lettres sont échangées, comme a et q</summary><p>Le clavier choisi dans l'application n'est pas celui de l'ordinateur : change-le dans ⚙, «&nbsp;Clavier de l'ordinateur&nbsp;». Sous Windows, les touches Windows + Espace changent aussi de clavier.</p></details>
+  <details><summary>Des lettres ou des accents manquent</summary><p>Choisis une vitesse de frappe plus lente dans «&nbsp;Clavier de l'ordinateur&nbsp;». Si seuls É, œ ou «&nbsp;» sont faux, choisis ensuite le système «&nbsp;Autre&nbsp;».</p></details>
+  <details><summary>«&nbsp;Crédit ElevenLabs épuisé&nbsp;»</summary><p>Touche «&nbsp;Recharger&nbsp;» : la page de ton compte ElevenLabs s'ouvre. Le texte déjà dicté reste proposé sur le téléphone.</p></details>
+  <details><summary>Mettre la carte à jour</summary><p>Refais l'étape 1, case «&nbsp;Erase device&nbsp;» vide : les réglages et les téléphones associés sont gardés.</p></details>
+</section>
+
+<p class="note">Le programme de la carte, l'application et cette page sont publics : <a href="https://github.com/masktell/Dixit">voir le projet sur GitHub</a>.</p>
+</main>
+</body>
+</html>

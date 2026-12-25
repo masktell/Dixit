@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.rang { display:flex; justify-content:center; gap:36px; padding:10px } figure { text-align:center; color:#7d8896; font-size:31px; font-weight:600 }
+.tel { border:11px solid #1a2230; border-radius:46px; overflow:hidden; background:#1a2230; margin-bottom:16px } .tel img { display:block; width:320px; border-radius:34px }
+</style>
+<div class="rang" id="r"></div>
+<script>
+const lots={captures:[['bleu','Prêt'],['rouge','Il écoute'],['fin','Il écrit'],['orange','Un souci']],'mise-en-route':[['p1','Les trois étapes'],['p3','La clé'],['p7','Le clavier']]};
+r.innerHTML=lots[location.hash.slice(1)].map(([f,n])=>`<figure><div class="tel"><img src="${f}.png"></div>${n}</figure>`).join('');
+</script>

@@ -1,0 +1,72 @@
+package app.dixit.core.screen
+
+import app.dixit.core.card.CardProblem
+import app.dixit.core.card.LinkState
+import app.dixit.core.card.Unwritten
+import app.dixit.core.dictation.DictationProblem
+import app.dixit.core.dictation.DictationState
+import app.dixit.core.speech.SpeechProblem
+
+enum class Missing { KEY, PAIRING, PAIRING_AGAIN, BLUETOOTH, CARD }
+
+sealed interface ScreenState {
+    data class NotReady(val missing: Missing) : ScreenState
+    data class Ready(val tooShort: Boolean) : ScreenState
+    data class Listening(val heard: String, val level: Float) : ScreenState
+    data object Finishing : ScreenState
+
+    /** [checkComputer] : une partie du texte a pu être tapée. [noCredit] : le compte ElevenLabs est à recharger. */
+    data class Problem(
+        val message: String,
+        val text: String?,
+        val checkComputer: Boolean,
+        val opensSettings: Boolean,
+        val noCredit: Boolean = false,
+    ) : ScreenState
+}
+
+/** Seul endroit où l'état de l'écran est décidé. */
+fun screenState(
+    hasKey: Boolean,
+    link: LinkState,
+    dictation: DictationState,
+    unwritten: Unwritten?,
+    writerIdle: Boolean,
+): ScreenState {
+    val problem = dictation.problem
+    return when {
+        dictation.listening -> ScreenState.Listening(dictation.heard, dictation.level)
+        problem != null -> ScreenState.Problem(
+            phrase(problem), dictation.unheardText, checkComputer = false,
+            opensSettings = problem == DictationProblem.Speech(SpeechProblem.KEY_REFUSED),
+            noCredit = problem == DictationProblem.Speech(SpeechProblem.NO_CREDIT),
+        )
+        unwritten != null -> ScreenState.Problem(
+            phrase(unwritten.problem), unwritten.text, unwritten.maybePartlyTyped, opensSettings = false,
+        )
+        !hasKey -> ScreenState.NotReady(Missing.KEY)
+        link == LinkState.NOT_PAIRED -> ScreenState.NotReady(Missing.PAIRING)
+        link == LinkState.BLUETOOTH_OFF -> ScreenState.NotReady(Missing.BLUETOOTH)
+        link == LinkState.PAIRING_REFUSED -> ScreenState.NotReady(Missing.PAIRING_AGAIN)
+        link == LinkState.SEARCHING -> ScreenState.NotReady(Missing.CARD)
+        dictation.finishing || !writerIdle -> ScreenState.Finishing
+        else -> ScreenState.Ready(dictation.tooShort)
+    }
+}
+
+private fun phrase(problem: DictationProblem) = when (problem) {
+    DictationProblem.MicrophoneBusy -> "Micro utilisé par une autre application"
+    is DictationProblem.Speech -> phrase(problem.problem)
+}
+
+fun phrase(problem: SpeechProblem) = when (problem) {
+    SpeechProblem.NO_INTERNET -> "Pas de connexion Internet"
+    SpeechProblem.KEY_REFUSED -> "Clé ElevenLabs refusée"
+    SpeechProblem.NO_CREDIT -> "Crédit ElevenLabs épuisé"
+    SpeechProblem.NOT_RESPONDING -> "ElevenLabs ne répond pas"
+}
+
+private fun phrase(problem: CardProblem) = when (problem) {
+    CardProblem.DISCONNECTED -> "Carte déconnectée"
+    CardProblem.COMPUTER_UNAVAILABLE, CardProblem.DROPPED -> "L'ordinateur ne répond pas"
+}

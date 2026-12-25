@@ -1,0 +1,226 @@
+package app.dixit.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import app.dixit.AppSettings
+import app.dixit.core.card.CardSettings
+import app.dixit.core.card.LinkState
+import app.dixit.core.keyboard.Keyboards
+import app.dixit.core.screen.phrase
+import app.dixit.core.speech.ModelCatalog
+import app.dixit.core.speech.SpeechModel
+import app.dixit.core.speech.SpeechProblem
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private const val KEYS_ADDRESS = "https://elevenlabs.io/app/settings/api-keys"
+private const val CREDIT_ADDRESS = "https://elevenlabs.io/app/subscription"
+
+/** Phrase tapée par la carte, voir `firmware/src/main.cpp`. */
+private const val TEST_PHRASE = "Dixit : aàâ eéèêë iîï oô uùû ç, 0123456789, @ # € ( ) ? ! É È Ç œ « »"
+
+internal fun ModelCatalog.priceLabel(model: SpeechModel): String? = price(model)?.let { "${it.replace('.', ',')} \$/h" }
+
+@Composable
+internal fun KeyPage(saved: Boolean, actions: SettingsActions) {
+    var editing by remember(saved) { mutableStateOf(!saved) }
+    var deleting by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<SpeechProblem?>(null) }
+    val site = LocalUriHandler.current
+    val open = { address: String -> runCatching { site.openUri(address) }; Unit }
+
+    if (!editing) {
+        Notice(DixitIcons.Check, "Clé enregistrée", "Elle est chiffrée et reste sur ce téléphone.", Tone.GOOD)
+        problem?.let { Notice(DixitIcons.Warning, phrase(it), "Recharge ton compte ElevenLabs avant de dicter.", Tone.ATTENTION) }
+        Group(null) {
+            Entry(DixitIcons.Open, "Voir mon crédit", "Ouvre le site d'ElevenLabs", null) { open(CREDIT_ADDRESS) }
+            Entry(DixitIcons.Pencil, "Changer de clé", null, null) { editing = true; problem = null }
+            Entry(DixitIcons.Delete, "Effacer la clé", null, null) { deleting = true }
+        }
+    } else {
+        Paragraph("ElevenLabs est le service qui transforme ta voix en texte. La clé relie Dixit à ton compte.")
+        Group("Obtenir une clé") {
+            Numbered(1, "Ouvre ElevenLabs et connecte-toi, ou crée un compte.")
+            Numbered(2, "Touche « Create API Key ». Si on te demande les droits, autorise « Speech to Text ».")
+            Numbered(3, "Copie la clé, reviens ici et colle-la.")
+        }
+        OutlinedButton({ open(KEYS_ADDRESS) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Ouvrir ElevenLabs") }
+        KeyEntry(problem, { problem = it }, actions.saveKey, onSaved = { editing = false })
+        if (saved) TextButton({ editing = false; problem = null }, Modifier.fillMaxWidth()) { Text("Garder la clé actuelle") }
+    }
+    Paragraph("Ta voix est envoyée à ElevenLabs, qui peut la conserver. Ne dicte pas d'information confidentielle, comme l'identité d'une personne.")
+
+    if (deleting) Confirm(
+        "Effacer la clé ?", "Tu ne pourras plus dicter avant d'en ajouter une autre.", "Effacer",
+        onConfirm = { problem = null; actions.deleteKey() }, onClose = { deleting = false },
+    )
+}
+
+@Composable
+private fun KeyEntry(problem: SpeechProblem?, onProblem: (SpeechProblem?) -> Unit, save: suspend (String) -> SpeechProblem?, onSaved: () -> Unit) {
+    var entry by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val change = { text: String -> entry = text.trim(); onProblem(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            entry, change, Modifier.fillMaxWidth(),
+            label = { Text("Clé ElevenLabs") }, singleLine = true, enabled = !checking, isError = problem != null,
+            supportingText = problem?.let { { Text(phrase(it)) } },
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                if (entry.isEmpty()) TextButton({ clipboard.getText()?.let { change(it.text) } }) { Text("Coller") }
+                else TextButton({ visible = !visible }) { Text(if (visible) "Masquer" else "Afficher") }
+            },
+        )
+        Button(
+            {
+                checking = true
+                scope.launch {
+                    val found = save(entry)
+                    checking = false
+                    onProblem(found)
+                    if (found == null || found == SpeechProblem.NO_CREDIT) onSaved()
+                }
+            },
+            Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = entry.isNotEmpty() && !checking,
+        ) { Text(if (checking) "Vérification…" else "Vérifier et enregistrer") }
+    }
+}
+
+@Composable
+internal fun ModelPage(settings: AppSettings, choose: (SpeechModel) -> Unit) {
+    val (live, after) = settings.catalog.models.partition { it.live }
+    val price = { model: SpeechModel -> settings.catalog.priceLabel(model) ?: "prix non publié" }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Group("Pendant que tu parles") {
+            for (model in live) ChoiceEntry(model.name, if (model == SpeechModel.V3_LIVE) "Conseillé" else null, model == settings.model, end = price(model)) { choose(model) }
+        }
+        Paragraph("Chaque phrase s'écrit dès qu'elle est finie.")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Group("Une fois la dictée finie") {
+            for (model in after) ChoiceEntry(model.name, null, model == settings.model, end = price(model)) { choose(model) }
+        }
+        Paragraph("Tout le texte s'écrit d'un coup, quand tu relâches l'écran.")
+    }
+    val date = LocalDate.parse(settings.catalog.pricesDate).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    Paragraph("Prix par heure de voix, relevés sur elevenlabs.io le $date. La liste se met à jour toute seule.")
+}
+
+@Composable
+internal fun CardPage(link: LinkState, known: Boolean, actions: SettingsActions) {
+    var pairing by remember { mutableStateOf(false) }
+    var forgetting by remember { mutableStateOf(false) }
+    val connected = link == LinkState.CONNECTED
+    Notice(
+        if (connected) DixitIcons.Check else DixitIcons.Unplugged, if (connected) "Carte connectée" else link.label(), link.advice(),
+        if (connected) Tone.GOOD else Tone.ATTENTION,
+    )
+    val pair = { actions.withBluetooth { pairing = true } }
+    if (known) Group(null) {
+        Entry(DixitIcons.Chip, "Associer une autre carte", null, null, onClick = pair)
+        Entry(DixitIcons.Delete, "Oublier cette carte", null, null) { forgetting = true }
+    } else Button(pair, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Associer la carte") }
+
+    Group("Ce que dit le voyant de la carte") {
+        LightEntry(Light.SLOW, "Clignote lentement", "Elle attend le téléphone")
+        LightEntry(Light.FAST, "Clignote vite", "Elle accepte un nouveau téléphone, pendant 60 secondes")
+        LightEntry(Light.STEADY, "Reste allumé", "Le téléphone est connecté")
+    }
+
+    if (pairing) PairingDialog(actions.pair, onClose = { pairing = false })
+    if (forgetting) Confirm(
+        "Oublier cette carte ?", "Il faudra l'associer de nouveau pour dicter.", "Oublier",
+        onConfirm = actions.forgetCard, onClose = { forgetting = false },
+    )
+}
+
+/** Vitesses de frappe : durée d'une touche en millisecondes. */
+private val speeds = listOf("Rapide" to 24, "Normale" to 30, "Lente" to 50, "Très lente" to 80)
+
+@Composable
+internal fun KeyboardPage(card: CardSettings?, actions: SettingsActions) {
+    if (card == null) {
+        Notice(DixitIcons.Unplugged, "Carte non connectée", "Ces réglages sont gardés dans la carte. Branche-la à l'ordinateur pour les voir.", Tone.ATTENTION)
+        return
+    }
+    var tested by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf(false) }
+    val change = { new: CardSettings -> tested = false; wrong = false; actions.changeCard(new) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Group("Quel clavier utilise l'ordinateur ?") {
+            for (keyboard in Keyboards.all) ChoiceEntry(keyboard.name, null, keyboard.id == card.layout) { change(card.copy(layout = keyboard.id)) }
+        }
+        KeyboardDrawing(Keyboards.byId(card.layout))
+    }
+    Group("Quel système ?") {
+        ChoiceEntry("Windows", "Tous les caractères sont écrits", card.windows) { change(card.copy(windows = true)) }
+        ChoiceEntry("Autre", "Mac, Linux : É devient E, œ devient oe", !card.windows) { change(card.copy(windows = false)) }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Heading("Essayer")
+        Paragraph("Sur l'ordinateur, place le curseur dans un document vide.")
+        Button({ tested = true; wrong = false; actions.typeTestPhrase() }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Écrire la phrase d'essai") }
+        if (tested) Panel {
+            Text("L'ordinateur doit afficher :", style = MaterialTheme.typography.labelLarge)
+            Text(TEST_PHRASE, style = MaterialTheme.typography.bodyLarge)
+            if (wrong) {
+                Text("Des lettres sont échangées, comme a et q : choisis un autre clavier ci-dessus.")
+                Text("Des lettres manquent : choisis une vitesse plus lente ci-dessous.")
+                Text("Seuls É, œ ou « » sont faux : choisis une vitesse plus lente, puis le système « Autre » si cela ne suffit pas.")
+            } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button({ tested = false; actions.confirmKeyboard() }) { Text("C'est pareil") }
+                OutlinedButton({ wrong = true }) { Text("C'est différent") }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Group("Vitesse de frappe") {
+            for ((name, delay) in speeds) ChoiceEntry(name, null, delay == card.delayMs) { change(card.copy(delayMs = delay)) }
+            if (speeds.none { it.second == card.delayMs }) ChoiceEntry("Personnalisée", "${card.delayMs} ms par touche", true) {}
+        }
+        Paragraph("Ralentis si des lettres manquent.")
+    }
+}
+
+@Composable
+private fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = { TextButton({ onClose(); onConfirm() }) { Text(action, color = MaterialTheme.colorScheme.error) } },
+    dismissButton = { TextButton(onClose) { Text("Annuler") } },
+)

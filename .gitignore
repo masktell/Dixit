@@ -1,0 +1,13 @@
+.pio/
+.vscode/
+__pycache__/
+
+# Android
+build/
+.gradle/
+.kotlin/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
