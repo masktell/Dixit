@@ -81,6 +81,12 @@ Il montre le texte non écrit et deux boutons : **Écrire** et **Effacer**. Rien
 
 Le téléphone vibre à l'apparition d'un problème. Sans texte à récupérer, l'écran revient à l'état normal après un appui.
 
+## Nouvelle version
+
+- À chaque ouverture, l'application demande à GitHub la dernière version publiée. Si elle est plus récente que celle installée, un bandeau orange la propose en haut de l'écran principal.
+- **Télécharger** ouvre le fichier dans le navigateur ; Android l'installe par-dessus et garde les réglages.
+- La version est retenue sur le téléphone : le bandeau reste affiché, même sans réseau, jusqu'à l'installation. L'écran orange d'un problème passe avant lui.
+
 ## Paramètres
 
 La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvre sa page.

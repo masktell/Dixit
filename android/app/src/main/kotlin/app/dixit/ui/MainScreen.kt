@@ -38,7 +38,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -83,7 +87,10 @@ private fun look(state: ScreenState) = when (state) {
     is ScreenState.Problem -> Look(StateColors.Problem, DixitIcons.Warning, state.message)
 }
 
-/** Tout l'écran est le bouton. [onPress] renvoie faux si la dictée n'a pas pu commencer. */
+/**
+ * Tout l'écran est le bouton. [onPress] renvoie faux si la dictée n'a pas pu commencer.
+ * [newVersion] : version à proposer en haut de l'écran, ou null.
+ */
 @Composable
 fun MainScreen(
     state: ScreenState,
@@ -94,6 +101,8 @@ fun MainScreen(
     onDiscard: () -> Unit,
     onSettings: () -> Unit,
     onBluetooth: () -> Unit,
+    newVersion: String? = null,
+    onDownload: () -> Unit = {},
 ) {
     val look = look(state)
     val color by animateColorAsState(look.color, tween(150), label = "couleur")
@@ -143,11 +152,20 @@ fun MainScreen(
         // Le manchot occupe le haut ; il laisse plus de place au texte à récupérer.
         val share = if (state is ScreenState.Problem && (state.text != null || state.noCredit)) 0.36f else 0.62f
         val textTop by animateFloatAsState(share, spring(stiffness = Spring.StiffnessLow), label = "texte")
-        Penguin(state, share, Modifier.fillMaxSize())
+        // Le manchot descend sous le bandeau, qui reste en place pendant la dictée. Un problème passe avant.
+        val banner = newVersion?.takeIf { state !is ScreenState.Problem }
+        var bannerHeight by remember { mutableIntStateOf(0) }
+        Penguin(state, if (banner == null) 0 else bannerHeight, share, Modifier.fillMaxSize())
 
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (state !is ScreenState.Listening) IconButton(onSettings, Modifier.align(Alignment.TopEnd).padding(8.dp).size(56.dp)) {
-                Icon(DixitIcons.Settings, "Paramètres", Modifier.size(28.dp), tint = Color.White)
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                if (banner != null) UpdateBanner(
+                    banner, { if (current is ScreenState.Ready || current is ScreenState.NotReady) onDownload() },
+                    Modifier.onSizeChanged { bannerHeight = it.height },
+                )
+                if (state !is ScreenState.Listening) IconButton(onSettings, Modifier.align(Alignment.End).padding(8.dp).size(56.dp)) {
+                    Icon(DixitIcons.Settings, "Paramètres", Modifier.size(28.dp), tint = Color.White)
+                }
             }
             if (state is ScreenState.Ready) IconButton(onEnter, Modifier.align(Alignment.BottomCenter).padding(16.dp).size(72.dp)) {
                 Icon(DixitIcons.Enter, "Taper Entrée", Modifier.size(36.dp), tint = Color.White)
@@ -178,10 +196,10 @@ fun MainScreen(
 
 private const val RECHARGE_ADDRESS = "https://elevenlabs.io/app/subscription"
 
-/** Manchot animé, posé entre le haut de l'écran et la part [share] réservée au texte. */
+/** Manchot animé, posé entre le haut de l'écran, [banner] pixels plus bas, et la part [share] réservée au texte. */
 @Composable
-private fun Penguin(state: ScreenState, share: Float, modifier: Modifier) {
-    val top = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+private fun Penguin(state: ScreenState, banner: Int, share: Float, modifier: Modifier) {
+    val top = WindowInsets.safeDrawing.getTop(LocalDensity.current) + banner
     AndroidView(::PenguinView, modifier) { it.show(state, top, share) }
 }
 

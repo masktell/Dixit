@@ -33,6 +33,7 @@ Le manchot montre toujours ce qui se passe : il dort quand la carte est absente,
 - ↵ **Passer à la ligne** sans toucher à l'ordinateur.
 - ⌨️ **S'adapter au clavier** : AZERTY français ou belge, QWERTY américain, américain international ou britannique.
 - 🧠 **Changer de modèle de transcription**, avec le prix affiché à côté. La liste se met à jour toute seule.
+- 🔔 **Signaler les nouvelles versions** : un bandeau apparaît en haut de l'écran, touche « Télécharger ».
 - 💳 **Prévenir quand le crédit est épuisé**, avec un bouton pour recharger.
 
 ## Comment ça marche ?

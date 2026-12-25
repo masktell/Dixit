@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.dixit.core.update.Release
 import app.dixit.ui.DixitTheme
 import app.dixit.ui.MainScreen
 import app.dixit.ui.PermissionDialog
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
                     val card by controller.cardSettings.collectAsStateWithLifecycle()
                     SettingsScreen(settings, link, card, settingsActions, onBack = { settingsOpen = false })
                 } else {
+                    val newVersion by controller.update.version.collectAsStateWithLifecycle()
                     MainScreen(
                         screen,
                         onPress = ::press,
@@ -77,6 +79,8 @@ class MainActivity : ComponentActivity() {
                         onDiscard = controller::discard,
                         onSettings = { settingsOpen = true },
                         onBluetooth = { withBluetooth(controller.link::start) },
+                        newVersion = newVersion,
+                        onDownload = ::downloadUpdate,
                     )
                 }
                 refused?.let { reason ->
@@ -124,6 +128,11 @@ class MainActivity : ComponentActivity() {
 
     private fun openAndroidSettings() =
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+    /** Sans navigateur, rien ne s'ouvre. */
+    private fun downloadUpdate() {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Release.APK_ADDRESS))) }
+    }
 
     override fun onStart() {
         super.onStart()

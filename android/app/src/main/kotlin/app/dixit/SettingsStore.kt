@@ -76,6 +76,11 @@ class SettingsStore(context: Context) {
         _settings.value = _settings.value.copy(keyboardChecked = true)
     }
 
+    /** Dernière version de l'application vue sur GitHub. */
+    var publishedVersion: String?
+        get() = preferences.getString(PUBLISHED, null)
+        set(version) = preferences.edit { putString(PUBLISHED, version) }
+
     private companion object {
         const val KEY = "apiKey"
         const val MODEL = "model"
@@ -84,5 +89,6 @@ class SettingsStore(context: Context) {
         const val FRENCH = "french"
         const val CARD = "cardAddress"
         const val KEYBOARD = "keyboardChecked"
+        const val PUBLISHED = "publishedVersion"
     }
 }

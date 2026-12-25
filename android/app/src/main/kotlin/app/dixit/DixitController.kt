@@ -33,6 +33,11 @@ class DixitController(context: Context) {
     private val transcriber = ScribeTranscriber()
 
     val store = SettingsStore(context)
+    val update = UpdateChecker(
+        installed = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
+        remembered = store.publishedVersion,
+        remember = { store.publishedVersion = it },
+    )
     val link = BleCardLink(context, store, scope)
     private val writer = CardWriter(link, scope) { random.nextInt(1, Int.MAX_VALUE).toLong() }
     private val dictation = Dictation(AndroidMicrophone(), transcriber, scope, ::speechConfig, writer::enqueue)
@@ -69,6 +74,7 @@ class DixitController(context: Context) {
         leaving?.cancel()
         link.start()
         updateModels()
+        scope.launch { update.check() }
     }
 
     /** Relève les modèles et les prix d'ElevenLabs, une fois par jour au plus. */

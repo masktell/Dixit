@@ -32,6 +32,7 @@ class MainScreenTest {
     private var state by mutableStateOf<ScreenState>(ScreenState.Ready(false))
     private val calls = mutableListOf<String>()
     private var allowed = true
+    private var newVersion by mutableStateOf<String?>(null)
 
     private fun show(first: ScreenState = ScreenState.Ready(false)) {
         state = first
@@ -47,6 +48,7 @@ class MainScreenTest {
                 onEnter = { calls += "enter" }, onWrite = { calls += "write" },
                 onDiscard = { calls += "discard" }, onSettings = { calls += "settings" },
                 onBluetooth = { calls += "bluetooth" },
+                newVersion = newVersion, onDownload = { calls += "download" },
             )
         }
     }
@@ -103,6 +105,21 @@ class MainScreenTest {
         rule.onNodeWithContentDescription("Paramètres").performClick()
         rule.onNodeWithContentDescription("Taper Entrée").performClick()
         expect("settings", "enter")
+    }
+
+    @Test fun nouvelle_version_proposee_sans_gener_la_dictee() {
+        newVersion = "1.2"
+        show()
+        rule.onNodeWithText("Nouvelle version 1.2 disponible").assertIsDisplayed()
+        rule.onNodeWithText("Télécharger").performClick()
+        rule.onNodeWithContentDescription("Paramètres").performClick()
+        expect("download", "settings")
+        touch { down(center) }
+        rule.onNodeWithText("Nouvelle version 1.2 disponible").assertIsDisplayed()
+        touch { up() }
+        expect("download", "settings", "press", "release")
+        state = ScreenState.Problem("Carte déconnectée", "Bonjour", checkComputer = true, opensSettings = false)
+        rule.onNodeWithText("Télécharger").assertDoesNotExist()
     }
 
     @Test fun effacer_n_ecrit_rien() {
@@ -181,6 +198,13 @@ class MainScreenTest {
             File(folder, "$name.png").outputStream().use {
                 rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
             }
+        }
+        newVersion = "1.2"
+        state = ScreenState.Ready(false)
+        rule.waitForIdle()
+        Thread.sleep(2_000)
+        File(folder, "bandeau.png").outputStream().use {
+            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 }

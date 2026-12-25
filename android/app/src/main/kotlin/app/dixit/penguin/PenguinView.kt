@@ -22,7 +22,8 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
     private var lastFrame = 0L
 
     private var state: ScreenState? = null
-    private var top = 0
+    private var top = -1f
+    private var wantedTop = 0f
     private var wantedShare = 0f
     private var share = 0f
 
@@ -31,7 +32,8 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
     /** [top] : bord haut utilisable, en pixels. [share] : part de la hauteur où finit le manchot. */
     fun show(state: ScreenState, top: Int, share: Float) {
         this.state = state
-        this.top = top
+        wantedTop = top.toFloat()
+        if (this.top < 0f) this.top = wantedTop
         wantedShare = share
         if (this.share == 0f) this.share = share
     }
@@ -88,8 +90,10 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
         val state = state ?: return
         val level = (state as? ScreenState.Listening)?.level ?: 0f
         val pose = motion.update(seconds, director.update(state, seconds), level)
-        share += (wantedShare - share) * (1 - exp(-7 * seconds))
-        if (helper?.isReadyToRender == true) stage?.draw(pose, width, height, top, (height * share).toInt(), time)
+        val step = 1 - exp(-7 * seconds)
+        share += (wantedShare - share) * step
+        top += (wantedTop - top) * step
+        if (helper?.isReadyToRender == true) stage?.draw(pose, width, height, top.toInt(), (height * share).toInt(), time)
     }
 
     private companion object {
