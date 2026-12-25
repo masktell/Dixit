@@ -62,6 +62,7 @@ Poussin gris à houppette, avec un casque rouge et blanc à micro.
 - **Transitions :** chaque articulation suit un ressort et garde son élan. Une attitude interrompue repart de la position du moment.
 - **Découpage :** `:core` calcule la pose (`PenguinMotion`) et la place des pièces (`PenguinRig`), sans Android. `:app` affiche `penguin.glb` avec Filament, sur fond transparent. Le modèle est fabriqué par `android/tools/make_penguin.py`.
 - 60 images par seconde au plus ; aucun calcul quand l'application n'est pas visible.
+- L'icône de l'application reprend sa tête et son casque, en aplats, avec une version unie pour les icônes à thème.
 - Si la 3D ne peut pas démarrer, l'écran reste utilisable sans le manchot.
 
 ### Écran orange

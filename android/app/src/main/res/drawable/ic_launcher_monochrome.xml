@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Une seule couleur : le visage est découpé dans la tête. -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M54,31a25,25 0,1 1,0 50a25,25 0,1 1,0 -50zM54,48C50,39 35,40 35,55C35,67 44,75 54,75C64,75 73,67 73,55C73,40 58,39 54,48z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M45.5,53.4a3.6,3.6 0,1 1,0 7.2a3.6,3.6 0,1 1,0 -7.2zM62.5,53.4a3.6,3.6 0,1 1,0 7.2a3.6,3.6 0,1 1,0 -7.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M49.8,62.6Q54,60 58.2,62.6Q56.6,67 54,67Q51.4,67 49.8,62.6z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M27.5,56a26.5,26.5 0,0 1,53 0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M27,48.5a4,4 0,0 1,4 4v8a4,4 0,0 1,-8 0v-8a4,4 0,0 1,4 -4zM81,48.5a4,4 0,0 1,4 4v8a4,4 0,0 1,-8 0v-8a4,4 0,0 1,4 -4z" />
+</vector>

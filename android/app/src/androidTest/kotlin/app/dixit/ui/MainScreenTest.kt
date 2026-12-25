@@ -147,11 +147,20 @@ class MainScreenTest {
         }
         Thread.sleep(3_500)
         val image = rule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-        fun color(y: Float) = image.getPixel(image.width / 2, (image.height * y).toInt())
-        val forehead = color(0.19f)
-        val belly = color(0.43f)
-        assertTrue("front ${Integer.toHexString(forehead)}", maxOf(red(forehead), green(forehead), blue(forehead)) < 110)
-        assertTrue("ventre ${Integer.toHexString(belly)}", minOf(red(belly), green(belly), blue(belly)) > 170)
+        // Une zone entière : la tête bouge, un seul point tomberait parfois sur le visage.
+        fun share(top: Float, bottom: Float, matches: (Int) -> Boolean): Float {
+            val points = (0 until 400).map { n ->
+                val x = 0.38f + 0.24f * (n % 20) / 20
+                val y = top + (bottom - top) * (n / 20) / 20
+                image.getPixel((image.width * x).toInt(), (image.height * y).toInt())
+            }
+            return points.count(matches) / 400f
+        }
+        val hair = share(0.12f, 0.18f) { maxOf(red(it), green(it), blue(it)) < 110 }
+        val belly = share(0.38f, 0.48f) { minOf(red(it), green(it), blue(it)) > 170 }
+        File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "entier.png")
+            .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("calotte foncée $hair, ventre blanc $belly", hair > 0.4f && belly > 0.6f)
     }
 
     @Test fun captures() {

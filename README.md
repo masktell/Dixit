@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="Logo : un manchot avec un casque, qui tend l'oreille" width="130">
+<img src="docs/images/logo.png" alt="Logo : une tête de manchot avec un casque rouge et blanc" width="130">
 
 # Dixit
 
