@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="Logo : une tête de manchot avec un casque rouge et blanc" width="130">
+<img src="docs/images/logo.png" alt="Logo : une tête de pétrel avec un casque à micro" width="130">
 
 # Dixit
 
@@ -18,14 +18,14 @@ Dixit transforme ton téléphone Android en micro pour **écrire à la voix sur 
 
 ## Comment on s'en sert ?
 
-<img src="docs/images/captures.png" alt="Quatre écrans. Bleu, « Maintenir pour parler » : le manchot attend. Rouge, « Je t'écoute » : il tend l'oreille et le texte entendu s'affiche. Bleu foncé, « J'écris » : il tape sur un clavier. Orange, « Carte déconnectée » : il s'inquiète et propose d'écrire ou d'effacer le texte." width="100%">
+<img src="docs/images/captures.png" alt="Quatre écrans. Bleu, « Maintenir pour parler » : le pétrel attend. Rouge, « Je t'écoute » : il ouvre le bec et le texte entendu s'affiche. Bleu foncé, « J'écris » : il écrit au sol avec son bec. Orange, « Carte déconnectée » : il s'inquiète et propose d'écrire ou d'effacer le texte." width="100%">
 
 1. **Place le curseur** sur l'ordinateur, là où le texte doit s'écrire.
 2. **Maintiens l'écran** du téléphone et parle. Tout l'écran est le bouton : pas besoin de viser.
 3. **Chaque phrase s'écrit dès qu'elle est finie**, pendant que tu continues à parler.
-4. **Relâche** : la fin du texte arrive, et le manchot saute de joie.
+4. **Relâche** : la fin du texte arrive, et le pétrel déploie ses grandes ailes.
 
-Le manchot montre toujours ce qui se passe : il dort quand la carte est absente, tend l'oreille quand tu parles, tape quand il écrit et s'inquiète s'il y a un souci.
+Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente, piaille en silence quand tu parles, écrit avec son bec, déploie ses ailes quand le texte est arrivé et s'inquiète s'il y a un souci.
 
 ### Ce qu'il sait faire d'autre
 
@@ -87,7 +87,7 @@ Il n'y a ni compte Dixit à créer, ni publicité.
 
 ## Soutenir le projet
 
-Dixit est gratuit et sans publicité. Si le manchot t'épargne des heures de clavier, tu peux lui offrir un café. Merci ! ☕
+Dixit est gratuit et sans publicité. Si le pétrel t'épargne des heures de clavier, tu peux lui offrir un café. Merci ! ☕
 
 <a href="https://buymeacoffee.com/masktell"><img src="docs/images/cafe.png" alt="Offrez-moi un café sur Buy Me a Coffee" width="220"></a>
 
@@ -105,4 +105,4 @@ Dixit est gratuit et sans publicité. Si le manchot t'épargne des heures de cla
 
 ## Crédits
 
-Le manchot et la carte en 3D sont fabriqués par les scripts du projet. L'affichage 3D utilise [Filament](https://github.com/google/filament), le Bluetooth de la carte [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino), et l'installation depuis le navigateur [ESP Web Tools](https://github.com/esphome/esp-web-tools).
+Le pétrel et la carte en 3D sont fabriqués par les scripts du projet. L'affichage 3D utilise [Filament](https://github.com/google/filament), le Bluetooth de la carte [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino), et l'installation depuis le navigateur [ESP Web Tools](https://github.com/esphome/esp-web-tools).

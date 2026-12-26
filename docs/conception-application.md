@@ -28,7 +28,7 @@ Parler dans son téléphone et voir le texte s'écrire sur n'importe quel ordina
 
 ## Écran principal
 
-Tout l'écran est le bouton. Un manchot en 3D occupe le haut et vit l'action en cours. La couleur, l'icône, la phrase et l'attitude du manchot changent ensemble, pour que la couleur ne porte jamais seule l'information.
+Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en cours. La couleur, l'icône, la phrase et l'attitude du pétrel changent ensemble, pour que la couleur ne porte jamais seule l'information.
 
 | Couleur | État | Phrase | Appui |
 |---|---|---|---|
@@ -38,32 +38,34 @@ Tout l'écran est le bouton. Un manchot en 3D occupe le haut et vit l'action en 
 | Bleu foncé | Doigt relevé, fin du texte en cours | « J'écris… » | Commence une nouvelle dictée |
 | Orange | Texte non écrit, ou erreur | Ce qui s'est passé | Affiche le texte et les choix |
 
-- **À l'appui :** vibration, écran rouge, manchot qui réagit à la force de la voix, texte entendu affiché en bas.
+- **À l'appui :** vibration, écran rouge, pétrel qui réagit à la force de la voix, texte entendu affiché en bas.
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
 - **Autour du bouton :** ⚙ en haut à droite, `↵` (tape Entrée) en bas. Ils sont masqués pendant la dictée.
 - L'écran reste allumé pendant la dictée.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
-### Manchot
+### Pétrel
 
-Poussin gris à houppette, avec un casque rouge et blanc à micro.
+Pétrel géant aux yeux bleus légèrement froncés, casque rouge et blanc à micro, posé avec une ombre douce sur la couleur de l'état.
 
 | Moment | Attitude |
 |---|---|
-| Rien n'est prêt | Dort debout, tête basse |
-| Prêt | Respire, cligne des yeux, se dandine, regarde autour de lui |
-| Écoute | Penche la tête, aile levée vers le casque, réagit à la voix |
-| Écriture | Tape sur un petit clavier, au moins 1,3 seconde |
-| Fin de l'écriture | Saute de joie pendant 1,8 seconde |
-| Problème | Sourcils inquiets, aile sur la joue, tape du pied |
+| Rien n'est prêt | Dort, tête rentrée, yeux clos, respiration lente |
+| Prêt | Respire, regarde autour de lui, s'ébroue, s'étire le cou, remue la queue, piétine ; ailes repliées |
+| Écoute | Se penche, tête inclinée, et piaille du bec en silence, plus vite et plus grand quand la voix est forte |
+| Écriture | Trace au sol avec son bec, relève la tête de temps en temps ; au moins 1,3 seconde |
+| Fin de l'écriture | Se tourne de face, déploie ses grandes ailes et les bat en sautillant, 1,8 seconde |
+| Problème | Cou tendu, regards rapides, tape du pied |
 
+- **Ailes :** elles ne se déploient que pour la fin de l'écriture. L'image recule pour les montrer en entier.
+- **Regard :** les deux yeux visent toujours le même endroit.
 - **Toujours en mouvement :** respiration, balancement et légère dérive ne cessent jamais, dans aucune attitude ni entre deux.
 - **Transitions :** chaque articulation suit un ressort et garde son élan. Une attitude interrompue repart de la position du moment.
-- **Découpage :** `:core` calcule la pose (`PenguinMotion`) et la place des pièces (`PenguinRig`), sans Android. `:app` affiche `penguin.glb` avec Filament, sur fond transparent. Le modèle est fabriqué par `android/tools/make_penguin.py`.
-- 60 images par seconde au plus ; aucun calcul quand l'application n'est pas visible.
-- L'icône de l'application reprend sa tête et son casque, en aplats, avec une version unie pour les icônes à thème.
-- Si la 3D ne peut pas démarrer, l'écran reste utilisable sans le manchot.
+- **Découpage :** `:core` calcule la pose (`PetrelMotion`) et la place des 24 os (`PetrelRig`), sans Android. `:app` affiche `petrel.glb` avec Filament, sur fond transparent. Le modèle est fabriqué par les scripts de `android/tools/petrel`.
+- **Fluidité :** 60 images par seconde au plus, mesurées sur un Galaxy A52s. L'image est calculée sur 860 pixels de large au plus ; les petites plumes, les paupières et les yeux ne projettent pas d'ombre. Aucun calcul quand l'application n'est pas visible.
+- L'icône de l'application montre sa tête et son casque en aplats, sur un fond bleu nuit quadrillé ; le micro est le seul point vert. Une version unie sert aux icônes à thème.
+- Si la 3D ne peut pas démarrer, l'écran reste utilisable sans le pétrel.
 
 ### Écran orange
 
