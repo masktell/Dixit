@@ -12,6 +12,7 @@ if gh release view "$version" -R "$repo" >/dev/null 2>&1; then
   echo "$version est déjà publiée : augmenter versionCode et versionName." >&2; exit 1
 fi
 
+git submodule update --init
 (cd android && ./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease --console=plain -q)
 
 work=$(mktemp -d)

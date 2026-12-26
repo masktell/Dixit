@@ -17,6 +17,12 @@ interface LocalEngine {
     suspend fun transcribe(samples: FloatArray, french: Boolean): String
 }
 
+/**
+ * Attente la plus longue, en secondes, mesurée sur un Galaxy A52s : modèle de 0,9 Go à charger depuis une carte SD,
+ * puis trente secondes de parole. Reconnaître la langue demande un calcul de plus.
+ */
+fun localWaitSeconds(french: Boolean) = if (french) 40 else 60
+
 /** Transcription sur le téléphone : chaque demande donne exactement une réponse, dans l'ordre. */
 class LocalTranscriber(private val engine: LocalEngine, private val scope: CoroutineScope) : Transcriber {
     override fun open(config: SpeechConfig): SpeechSession = Session(config.french)
