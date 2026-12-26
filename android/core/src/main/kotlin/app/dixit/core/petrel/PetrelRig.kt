@@ -20,6 +20,10 @@ class PetrelRig(rest: Map<String, FloatArray>) {
     var zoom = 1f
         private set
 
+    /** Hauteur que vise la caméra, au milieu de l'image. */
+    var middle = MIDDLE
+        private set
+
     fun apply(pose: FloatArray) {
         fun of(joint: Joint) = pose[joint.ordinal]
         val lift = of(Joint.LIFT)
@@ -62,7 +66,9 @@ class PetrelRig(rest: Map<String, FloatArray>) {
 
         val far = 1 / (1 + lift * 1.6f)
         bone("shadow", sway * 0.5f, 0f, 0.05f + lean * 0.5f).scale(far, 1f, far)
-        zoom = 1 - 0.27f * max(0f, of(Joint.BACK))
+        val back = max(0f, of(Joint.BACK))
+        zoom = 1 - 0.33f * back
+        middle = MIDDLE + 0.55f * back
     }
 
     /** L'aile repliée laisse la place à la grande aile, qui se déplie depuis l'épaule. */
@@ -123,6 +129,10 @@ class PetrelRig(rest: Map<String, FloatArray>) {
     }
 
     companion object {
+        /** Demi-hauteur à montrer sans grossissement : du bas du bec en écriture au haut de la tête étirée. */
+        const val HALF_HEIGHT = 1.40f
+        private const val MIDDLE = 1.02f
+
         /** Une pièce cachée garde une taille infime : une matrice nulle n'a pas d'inverse. */
         private const val HIDDEN = 0.001f
 

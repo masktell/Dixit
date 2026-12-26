@@ -17,7 +17,7 @@ enum class Joint(val speed: Float = 0f, val bounce: Float = 1f) {
     /** Ailes déployées, de 0 à 1. */
     WINGS(7.5f, 0.62f),
     /** Recul de la caméra, de 0 à 1. */
-    BACK(4f, 1f),
+    BACK(6.5f, 1f),
     BREATH, LIFT, SQUASH, FLAP_ARM, FLAP_FORE, FLAP_HAND,
 }
 

@@ -4,11 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Color.blue
 import android.graphics.Color.green
 import android.graphics.Color.red
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import app.dixit.core.screen.Missing
 import app.dixit.core.screen.ScreenState
@@ -25,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import kotlin.math.abs
 
 class MainScreenTest {
     @get:Rule val rule = createComposeRule()
@@ -33,10 +38,12 @@ class MainScreenTest {
     private val calls = mutableListOf<String>()
     private var allowed = true
     private var newVersion by mutableStateOf<String?>(null)
+    private var inset = 0
 
     private fun show(first: ScreenState = ScreenState.Ready(false)) {
         state = first
         rule.setContent {
+            inset = WindowInsets.safeDrawing.getTop(LocalDensity.current)
             MainScreen(
                 state,
                 onPress = {
@@ -52,6 +59,8 @@ class MainScreenTest {
             )
         }
     }
+
+    private fun bannerBottom() = rule.onNodeWithText("Télécharger").fetchSemanticsNode().boundsInRoot.bottom.toInt() + with(rule.density) { 14.dp.roundToPx() }
 
     private fun touch(block: androidx.compose.ui.test.TouchInjectionScope.() -> Unit) {
         rule.onRoot().performTouchInput(block)
@@ -155,29 +164,39 @@ class MainScreenTest {
         expect("discard")
     }
 
-    @Test fun manchot_entier_apres_plusieurs_attitudes() {
+    @Test fun petrel_entier_apres_plusieurs_attitudes() {
         show()
-        for (next in listOf(ScreenState.Listening("", 0.5f), ScreenState.Finishing, ScreenState.Ready(false))) {
-            state = next
-            rule.waitForIdle()
-            Thread.sleep(1_200)
+        fun image(name: String): Bitmap {
+            val image = rule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+            File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "entier_$name.png")
+                .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return image
         }
-        Thread.sleep(3_500)
-        val image = rule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-        // Une zone entière : la tête bouge, un seul point tomberait parfois sur le visage.
-        fun share(top: Float, bottom: Float, matches: (Int) -> Boolean): Float {
-            val points = (0 until 400).map { n ->
-                val x = 0.38f + 0.24f * (n % 20) / 20
-                val y = top + (bottom - top) * (n / 20) / 20
-                image.getPixel((image.width * x).toInt(), (image.height * y).toInt())
+        fun apart(a: Int, b: Int) = maxOf(abs(red(a) - red(b)), abs(green(a) - green(b)), abs(blue(a) - blue(b)))
+
+        val text = ScreenState.Problem("Carte déconnectée", "Bonjour, ceci est un essai.", checkComputer = true, opensSettings = false)
+        for (version in listOf(null, "1.2")) {
+            newVersion = version
+            for ((next, share) in listOf(
+                ScreenState.Listening("", 0.8f) to 0.62f, ScreenState.Finishing to 0.62f, ScreenState.Ready(false) to 0.62f,
+                text to 0.36f, ScreenState.NotReady(Missing.CARD) to 0.62f,
+            )) {
+                state = next
+                rule.waitForIdle()
+                // Les ailes sont grandes ouvertes une seconde après la fin de l'écriture.
+                Thread.sleep(if (next is ScreenState.Ready) 1_000 else 1_700)
+                val name = "${next::class.simpleName}_$version"
+                val image = image(name)
+                // Une bande sous la barre d'état ou le bandeau, puis une bande juste au-dessus du texte ; le bouton des réglages est à droite.
+                val top = if (version != null && next !is ScreenState.Problem) bannerBottom() else rule.runOnIdle { inset }
+                val background = image.getPixel(2, image.height - 3)
+                val columns = (image.width * 0.02f).toInt() until (image.width * 0.80f).toInt()
+                for (row in listOf(top + 2, (image.height * share).toInt() - 3)) for (column in columns)
+                    assertTrue("$name touche le bord, ligne $row, colonne $column", apart(image.getPixel(column, row), background) <= 12)
+                val drawn = (top until (image.height * share).toInt() step 4).sumOf { row -> columns.count { apart(image.getPixel(it, row), background) > 40 } }
+                assertTrue("$name : pétrel absent", drawn > columns.count() * 20)
             }
-            return points.count(matches) / 400f
         }
-        val hair = share(0.12f, 0.18f) { maxOf(red(it), green(it), blue(it)) < 110 }
-        val belly = share(0.38f, 0.48f) { minOf(red(it), green(it), blue(it)) > 170 }
-        File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "entier.png")
-            .outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue("calotte foncée $hair, ventre blanc $belly", hair > 0.4f && belly > 0.6f)
     }
 
     @Test fun captures() {
@@ -194,7 +213,7 @@ class MainScreenTest {
         for ((name, shown) in states) {
             state = shown
             rule.waitForIdle()
-            Thread.sleep(1_100)  // le temps que le manchot prenne la pose
+            Thread.sleep(1_100)  // le temps que le pétrel prenne la pose
             File(folder, "$name.png").outputStream().use {
                 rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
             }

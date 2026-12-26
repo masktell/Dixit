@@ -74,6 +74,17 @@ class PetrelRigTest {
         assertTrue(rig.zoom < 0.8f)
     }
 
+    @Test fun `les ailes levées tiennent dans l'image`() {
+        val motion = PetrelMotion(Random(7))
+        motion.play(1f, Mood.WRITING)
+        repeat(4 * 15) { n ->
+            motion.play(4 / 60f, if (n < 3 * 15) Mood.HAPPY else Mood.WAITING)
+            val room = rig.middle + PetrelRig.HALF_HEIGHT / rig.zoom
+            val highest = model.points("mesh_quill", rig).maxOf { it[1] }
+            assertTrue(highest < room - 0.05f, "ailes à $highest pour $room")
+        }
+    }
+
     @Test fun `les pieds restent au sol hors saut et hors pas`() {
         val motion = PetrelMotion(Random(5))
         motion.play(2f, Mood.LISTENING)

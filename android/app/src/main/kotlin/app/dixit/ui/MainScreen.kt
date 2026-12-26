@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.dixit.core.screen.Missing
 import app.dixit.core.screen.ScreenState
-import app.dixit.penguin.PenguinView
+import app.dixit.petrel.PetrelView
 
 private class Look(val color: Color, val icon: ImageVector, val phrase: String)
 
@@ -149,13 +149,13 @@ fun MainScreen(
                 )
             },
     ) {
-        // Le manchot occupe le haut ; il laisse plus de place au texte à récupérer.
+        // Le pétrel occupe le haut ; il laisse plus de place au texte à récupérer.
         val share = if (state is ScreenState.Problem && (state.text != null || state.noCredit)) 0.36f else 0.62f
         val textTop by animateFloatAsState(share, spring(stiffness = Spring.StiffnessLow), label = "texte")
-        // Le manchot descend sous le bandeau, qui reste en place pendant la dictée. Un problème passe avant.
+        // Le pétrel descend sous le bandeau, qui reste en place pendant la dictée. Un problème passe avant.
         val banner = newVersion?.takeIf { state !is ScreenState.Problem }
         var bannerHeight by remember { mutableIntStateOf(0) }
-        Penguin(state, if (banner == null) 0 else bannerHeight, share, Modifier.fillMaxSize())
+        Petrel(state, if (banner == null) 0 else bannerHeight, share, Modifier.fillMaxSize())
 
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
@@ -196,11 +196,11 @@ fun MainScreen(
 
 private const val RECHARGE_ADDRESS = "https://elevenlabs.io/app/subscription"
 
-/** Manchot animé, posé entre le haut de l'écran, [banner] pixels plus bas, et la part [share] réservée au texte. */
+/** Pétrel animé, posé entre le haut de l'écran, [banner] pixels plus bas, et la part [share] réservée au texte. */
 @Composable
-private fun Penguin(state: ScreenState, banner: Int, share: Float, modifier: Modifier) {
+private fun Petrel(state: ScreenState, banner: Int, share: Float, modifier: Modifier) {
     val top = WindowInsets.safeDrawing.getTop(LocalDensity.current) + banner
-    AndroidView(::PenguinView, modifier) { it.show(state, top, share) }
+    AndroidView(::PetrelView, modifier) { it.show(state, top, share) }
 }
 
 private fun hint(missing: Missing) = when (missing) {

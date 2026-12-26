@@ -1,22 +1,25 @@
-package app.dixit.penguin
+package app.dixit.petrel
 
 import android.content.Context
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
-import app.dixit.core.penguin.MoodDirector
-import app.dixit.core.penguin.PenguinMotion
+import app.dixit.core.petrel.MoodDirector
+import app.dixit.core.petrel.PetrelMotion
 import app.dixit.core.screen.ScreenState
 import com.google.android.filament.android.UiHelper
 import kotlin.math.exp
 
-/** Manchot animé sur fond transparent. Ne calcule rien quand l'application n'est pas visible. */
-class PenguinView(context: Context) : TextureView(context), Choreographer.FrameCallback {
-    private val motion = PenguinMotion()
+/** Pétrel animé sur fond transparent. Ne calcule rien quand l'application n'est pas visible. */
+class PetrelView(context: Context) : TextureView(context), Choreographer.FrameCallback {
+    private val motion = PetrelMotion()
     private val director = MoodDirector()
-    private var stage: PenguinStage? = null
+    private var stage: PetrelStage? = null
     private var helper: UiHelper? = null
     private var running = false
     private var lastFrame = 0L
@@ -27,9 +30,12 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
     private var wantedShare = 0f
     private var share = 0f
 
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        setLayerPaint(Paint().apply { colorFilter = ColorMatrixColorFilter(vivid()) })
+    }
 
-    /** [top] : bord haut utilisable, en pixels. [share] : part de la hauteur où finit le manchot. */
+    /** [top] : bord haut utilisable, en pixels. [share] : part de la hauteur où finit le pétrel. */
     fun show(state: ScreenState, top: Int, share: Float) {
         this.state = state
         wantedTop = top.toFloat()
@@ -41,8 +47,8 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // Sans 3D, la dictée doit continuer à fonctionner.
-        val stage = try { PenguinStage(context.assets) } catch (e: Exception) {
-            Log.w("Dixit", "Manchot impossible à afficher", e)
+        val stage = try { PetrelStage(context.assets) } catch (e: Exception) {
+            Log.w("Dixit", "Pétrel impossible à afficher", e)
             return
         }
         this.stage = stage
@@ -53,7 +59,7 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
                 override fun onDetachedFromSurface() = stage.detach()
                 override fun onResized(width: Int, height: Int) = Unit
             }
-            attachTo(this@PenguinView)
+            attachTo(this@PetrelView)
         }
         run(windowVisibility == View.VISIBLE)
     }
@@ -65,6 +71,12 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
         stage?.destroy()
         stage = null
         super.onDetachedFromWindow()
+    }
+
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        val scale = scale(width)
+        helper?.setDesiredSize((width * scale).toInt(), (height * scale).toInt())
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
@@ -93,10 +105,27 @@ class PenguinView(context: Context) : TextureView(context), Choreographer.FrameC
         val step = 1 - exp(-7 * seconds)
         share += (wantedShare - share) * step
         top += (wantedTop - top) * step
-        if (helper?.isReadyToRender == true) stage?.draw(pose, width, height, top.toInt(), (height * share).toInt(), time)
+        if (helper?.isReadyToRender == true) {
+            val scale = scale(width)
+            stage?.draw(pose, (width * scale).toInt(), (height * scale).toInt(), (top * scale).toInt(), (height * share * scale).toInt(), time)
+        }
     }
 
     private companion object {
         const val MIN_FRAME_NS = 12_000_000L
+
+        /** Largeur calculée au plus, en pixels : au-delà, un téléphone moyen ne tient plus 60 images par seconde. */
+        const val MAX_WIDTH = 860f
+
+        fun scale(width: Int) = if (width > MAX_WIDTH) MAX_WIDTH / width else 1f
+
+        /** Contraste, saturation puis luminosité de l'image rendue. */
+        fun vivid() = ColorMatrix().apply {
+            val contrast = 1.42f
+            val offset = 127.5f * (1 - contrast)
+            set(floatArrayOf(contrast, 0f, 0f, 0f, offset, 0f, contrast, 0f, 0f, offset, 0f, 0f, contrast, 0f, offset, 0f, 0f, 0f, 1f, 0f))
+            postConcat(ColorMatrix().apply { setSaturation(1.38f) })
+            postConcat(ColorMatrix().apply { setScale(0.93f, 0.93f, 0.93f, 1f) })
+        }
     }
 }
