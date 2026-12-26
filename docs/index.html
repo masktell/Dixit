@@ -57,7 +57,7 @@
     <li><strong>Un ordinateur</strong> avec Chrome, Edge ou Firefox, pour préparer la carte.</li>
     <li><strong>Une carte Seeed Studio XIAO ESP32S3</strong>, avec sa petite antenne. Elle se trouve en ligne pour une dizaine d'euros. Prends bien le modèle «&nbsp;S3&nbsp;».</li>
     <li><strong>Un câble USB-C qui transmet les données.</strong> Certains câbles ne font que recharger : la carte resterait invisible.</li>
-    <li><strong>Un compte <a href="https://elevenlabs.io">ElevenLabs</a></strong>, le service qui transforme la voix en texte.</li>
+    <li><strong>Un compte <a href="https://elevenlabs.io">ElevenLabs</a></strong>, le service qui transforme la voix en texte. Ou, pour s'en passer, le <a href="#local">mode local</a>.</li>
   </ul>
   <figure><img src="images/carte.png" alt="La carte vue de dessus, prise USB en haut. À gauche de la prise, le bouton R (RESET). À droite, le bouton B (BOOT) et, dessous, le voyant. En bas à gauche, la prise de l'antenne." width="1200" height="900"></figure>
 </section>
@@ -103,9 +103,15 @@
 <section id="liaison">
   <h2><b>3</b> Relier le tout</h2>
   <p>Ouvre Dixit et touche ⚙. La «&nbsp;Mise en route&nbsp;» te guide :</p>
-  <figure><img src="images/mise-en-route.png" alt="Trois écrans de l'application : la mise en route et ses trois étapes, l'ajout de la clé, puis la vérification du clavier." width="1180" height="745"></figure>
+  <figure><img src="images/mise-en-route.png" alt="Trois écrans de l'application : la mise en route et ses trois étapes, avec le choix entre En ligne et Local, l'ajout de la clé, puis la vérification du clavier." width="1180" height="745"></figure>
   <h3>Ajouter la clé ElevenLabs</h3>
   <p>La clé est un long mot de passe qui relie Dixit à ton compte. L'application ouvre la bonne page : crée la clé, copie-la, puis colle-la dans Dixit.</p>
+  <h3 id="local">Ou choisir le mode local, sans Internet</h3>
+  <p>C'est alors le téléphone qui transforme ta voix en texte. Elle ne le quitte pas, mais le texte arrive 15 à 40 secondes plus tard.</p>
+  <ol>
+    <li>Sur le téléphone, télécharge <a href="https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q8_0.bin">ggml-large-v3-turbo-q8_0.bin</a> (874&nbsp;Mo). Tu peux le ranger sur une carte SD.</li>
+    <li>Dans ⚙, choisis «&nbsp;Local&nbsp;», puis touche «&nbsp;Modèle local&nbsp;» et choisis ce fichier.</li>
+  </ol>
   <h3>Associer la carte, en Bluetooth</h3>
   <ol>
     <li>La carte étant branchée à l'ordinateur, touche «&nbsp;Associer la carte&nbsp;» et accepte les autorisations.</li>
@@ -137,6 +143,8 @@
   <details><summary>Des lettres sont échangées, comme a et q</summary><p>Le clavier choisi dans l'application n'est pas celui de l'ordinateur : change-le dans ⚙, «&nbsp;Clavier de l'ordinateur&nbsp;». Sous Windows, les touches Windows + Espace changent aussi de clavier.</p></details>
   <details><summary>Des lettres ou des accents manquent</summary><p>Choisis une vitesse de frappe plus lente dans «&nbsp;Clavier de l'ordinateur&nbsp;». Si seuls É, œ ou «&nbsp;» sont faux, choisis ensuite le système «&nbsp;Autre&nbsp;».</p></details>
   <details><summary>«&nbsp;Crédit ElevenLabs épuisé&nbsp;»</summary><p>Touche «&nbsp;Recharger&nbsp;» : la page de ton compte ElevenLabs s'ouvre. Le texte déjà dicté reste proposé sur le téléphone.</p></details>
+  <details><summary>«&nbsp;Modèle local absent&nbsp;»</summary><p>Le fichier du modèle a été déplacé ou effacé, ou la carte SD retirée. Remets-le à sa place, ou choisis-le de nouveau dans ⚙, «&nbsp;Modèle local&nbsp;».</p></details>
+  <details><summary>«&nbsp;Le modèle local ne fonctionne pas&nbsp;»</summary><p>Le téléphone manque souvent de mémoire : ferme les autres applications, puis recommence. Si rien ne change, télécharge de nouveau le fichier du modèle, ou repasse en ligne dans ⚙.</p></details>
   <details><summary>Mettre l'application à jour</summary><p>Quand une nouvelle version existe, un bandeau orange apparaît en haut de Dixit. Touche «&nbsp;Télécharger&nbsp;», ouvre le fichier, puis «&nbsp;Mettre à jour&nbsp;» : la clé, la carte et les réglages sont gardés.</p></details>
   <details><summary>Mettre la carte à jour</summary><p>Refais l'étape 1, case «&nbsp;Erase device&nbsp;» vide : les réglages et les téléphones associés sont gardés.</p></details>
 </section>

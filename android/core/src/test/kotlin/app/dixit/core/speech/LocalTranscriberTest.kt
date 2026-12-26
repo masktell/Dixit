@@ -101,9 +101,9 @@ class LocalTranscriberTest {
     }
 
     @Test fun `dictée longue coupée dans un silence, écrite pendant la parole`() = bench {
-        voice = listOf(true to 14_000, false to 700, true to 10_000)
+        voice = listOf(true to 21_000, false to 700, true to 10_000)
         dictation.press()
-        pass(17_000)
+        pass(24_000)
         assertEquals(listOf("Morceau 1. "), written)
         assertTrue(state.listening)
         pass(7_000)
@@ -111,7 +111,7 @@ class LocalTranscriberTest {
         pass(2_000)
         assertEquals(listOf("Morceau 1. ", "Morceau 2. "), written)
         assertEquals(recorded, engine.pieces.sumOf { it.size })
-        assertTrue(engine.pieces[0].size in 14 * 16_000..(14.7 * 16_000).toInt())
+        assertTrue(engine.pieces[0].size in 21 * 16_000..(21.7 * 16_000).toInt())
         assertTrue(engine.pieces[0].takeLast(1_600).all { it == 0f } && engine.pieces[1].take(320).size == 320)
     }
 
@@ -126,12 +126,22 @@ class LocalTranscriberTest {
         for (n in sound.indices step 4_000) assertTrue(abs(sound[n] - (32 + n / 320 % 32) * 256 / 32768f) < 1e-4)
     }
 
+    @Test fun `longue dictée, le calcul suit la parole`() = bench {
+        voice = List(20) { listOf(true to 6_500, false to 600) }.flatten()
+        engine.workMs = 19_000
+        hold(127_000)
+        pass(39_000)
+        assertFalse(state.finishing)
+        assertNull(state.problem)
+        assertEquals(recorded, engine.pieces.sumOf { it.size })
+    }
+
     @Test fun `court silence, suffisant seulement quand le morceau devient long`() = bench {
-        voice = listOf(true to 13_000, false to 350, true to 8_000, false to 350, true to 3_000)
-        hold(24_700)
+        voice = listOf(true to 21_000, false to 350, true to 4_000, false to 350, true to 3_000)
+        hold(28_700)
         pass(5_000)
         assertEquals(2, engine.pieces.size)
-        assertTrue(engine.pieces[0].size > 21 * 16_000)
+        assertTrue(engine.pieces[0].size > 25 * 16_000)
     }
 
     @Test fun `calcul très lent, dictée gardée`() = bench {

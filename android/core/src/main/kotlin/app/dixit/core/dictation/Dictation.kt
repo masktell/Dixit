@@ -388,8 +388,11 @@ class Dictation(
         const val PAUSE_BYTES = 32_000     // 1 seconde
         const val STABLE_MS = 1_500L
         const val PIECE_BYTES = 29 * Sound.BYTES_PER_SECOND
-        /** Longueur du morceau à partir de laquelle un silence suffit, et ce silence, en octets. */
-        val pauses = listOf(12 to 0.6, 20 to 0.3, 25 to 0.1).map { (from, pause) -> from * Sound.BYTES_PER_SECOND to (pause * Sound.BYTES_PER_SECOND).toInt() }
+        /**
+         * Longueur du morceau à partir de laquelle un silence suffit, et ce silence, en octets.
+         * Un morceau demande autant de calcul court que long : trop courts, ils prendraient du retard sur la parole.
+         */
+        val pauses = listOf(20 to 0.6, 24 to 0.3, 27 to 0.1).map { (from, pause) -> from * Sound.BYTES_PER_SECOND to (pause * Sound.BYTES_PER_SECOND).toInt() }
         val blanks = Regex("\\s+")
         val sentenceEnd = Regex("(?<!\\.)[.!?]\\s*$")  // sauf « ... », une hésitation
         val followedSentence = Regex("(?<!\\.)[.!?](?= \\S)")

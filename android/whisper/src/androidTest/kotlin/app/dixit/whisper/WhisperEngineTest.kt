@@ -4,13 +4,25 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
+import app.dixit.core.dictation.Dictation
+import app.dixit.core.dictation.Microphone
 import app.dixit.core.speech.LocalEngineException
+import app.dixit.core.speech.LocalTranscriber
+import app.dixit.core.speech.SpeechConfig
+import app.dixit.core.speech.SpeechModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
@@ -82,5 +94,61 @@ class WhisperEngineTest {
         delay(3_000)
         timed("annulation") { work.cancelAndJoin(); engine.load() }
         engine.release()
+    }
+
+    /** Vraies dictées, au rythme de la parole : longue, rapprochées, puis silencieuse. */
+    @Test fun dictees() = runBlocking {
+        val model = arguments.getString("model"); val folder = arguments.getString("sounds")
+        assumeNotNull(model, folder)
+        val voices = String(read("ls $folder")).lines().filter { it.endsWith(".pcm") }.sorted().map { read("cat $folder/${it.trim()}") }
+        val scope = CoroutineScope(Dispatchers.Default.limitedParallelism(1))
+        val engine = engine { shell("cat $model") }
+        val written = mutableListOf<String>()
+        var sound = ByteArray(0)
+        val microphone = object : Microphone {
+            override fun open() = flow {
+                val start = SystemClock.elapsedRealtime()
+                for ((n, at) in sound.indices.step(640).withIndex()) {
+                    emit(sound.copyOfRange(at, minOf(at + 640, sound.size)))
+                    delay(start + 20L * (n + 1) - SystemClock.elapsedRealtime())
+                }
+                awaitCancellation()
+            }
+        }
+        val dictation = Dictation(microphone, LocalTranscriber(engine, scope), scope, { SpeechConfig("", SpeechModel.LOCAL, true) }) {
+            written += it
+            Log.i("DixitMesure", "écrit : $it")
+        }
+        suspend fun say(pcm: ByteArray) = withContext(scope.coroutineContext) {
+            sound = pcm
+            dictation.press()
+            delay(pcm.size / 32L + 200)
+            dictation.release()
+        }
+        suspend fun finished(name: String) {
+            val start = SystemClock.elapsedRealtime()
+            dictation.state.first { !it.finishing }
+            Log.i("DixitMesure", "$name : ${SystemClock.elapsedRealtime() - start} ms après la fin")
+            assertNull(dictation.state.value.problem)
+        }
+        val pause = ByteArray(22_400)
+        val all = voices.reduce { a, b -> a + pause + b }
+        val long = all + pause + all
+        say(long)
+        finished("dictée de ${long.size / 32_000} s")
+        val text = written.joinToString("")
+        for (word in listOf("Bonjour", "janvier")) assertEquals("$word : $text", 2, word.toRegex().findAll(text).count())
+
+        written.clear()
+        say(voices[0]); delay(300); say(voices[1])
+        finished("deux dictées rapprochées")
+        assertEquals(2, written.size)
+
+        written.clear()
+        say(ByteArray(64_000))
+        finished("silence")
+        assertTrue(written.isEmpty())
+        engine.release()
+        scope.cancel()
     }
 }

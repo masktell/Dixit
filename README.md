@@ -32,6 +32,7 @@ Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente,
 - 🛟 **Ne pas perdre ton texte en silence** : si une phrase déjà transcrite n'a pas pu s'écrire, elle s'affiche en orange avec « Écrire » et « Effacer ».
 - ↵ **Passer à la ligne** sans toucher à l'ordinateur.
 - ⌨️ **S'adapter au clavier** : AZERTY français ou belge, QWERTY américain, américain international ou britannique.
+- 📴 **Se passer d'Internet** : en mode local, c'est ton téléphone qui transforme ta voix en texte. C'est plus lent, mais ta voix ne le quitte pas.
 - 🧠 **Changer de modèle de transcription**, avec le prix affiché à côté. La liste se met à jour toute seule.
 - 🔔 **Signaler les nouvelles versions** : un bandeau apparaît en haut de l'écran, touche « Télécharger ».
 - 💳 **Prévenir quand le crédit est épuisé**, avec un bouton pour recharger.
@@ -57,20 +58,21 @@ Voici le trajet d'une phrase, de ta bouche jusqu'à l'ordinateur :
 
 1. **Préparer la carte.** Un bouton, dans le navigateur, y installe le programme.
 2. **Installer l'application** sur le téléphone : [télécharger Dixit](https://github.com/masktell/Dixit/releases/latest/download/dixit.apk).
-3. **Relier le tout.** Dans ⚙, la « Mise en route » guide pour la clé ElevenLabs, le Bluetooth et le clavier.
+3. **Relier le tout.** Dans ⚙, la « Mise en route » guide pour la clé ElevenLabs ou le modèle local, le Bluetooth et le clavier.
 
 ### Ce qu'il faut
 
 - Un téléphone **Android 12** ou plus récent. L'application n'existe pas pour iPhone.
 - Une carte **Seeed Studio XIAO ESP32S3**, avec son antenne : une dizaine d'euros.
 - Un câble **USB-C qui transmet les données**. Certains ne font que recharger.
-- Un compte **[ElevenLabs](https://elevenlabs.io)**.
+- Un compte **[ElevenLabs](https://elevenlabs.io)** ou, pour le mode local, le fichier du modèle **Whisper large v3** (874 Mo).
 
 <img src="docs/images/carte.png" alt="La carte vue de dessus, prise USB en haut. À gauche de la prise, le bouton R. À droite, le bouton B et, dessous, le voyant. En bas à gauche, la prise de l'antenne." width="560">
 
 ## Et ma voix, où va-t-elle ?
 
-- **Ta voix est envoyée à ElevenLabs**, qui la transforme en texte et peut la conserver. Ne dicte pas d'information confidentielle, comme l'identité d'une personne.
+- **En ligne, ta voix est envoyée à ElevenLabs**, qui la transforme en texte et peut la conserver. Ne dicte pas d'information confidentielle, comme l'identité d'une personne.
+- **En local, ta voix reste sur le téléphone** : seul le texte part, vers la carte.
 - **Dixit ne garde rien** : ni la voix ni le texte ne sont enregistrés sur le téléphone ou dans la carte.
 - **Ta clé ElevenLabs est chiffrée** et reste sur ton téléphone.
 - **La carte n'obéit qu'aux téléphones que tu as associés**, en appuyant sur son bouton.
@@ -79,10 +81,11 @@ Il n'y a ni compte Dixit à créer, ni publicité.
 
 ## Bon à savoir
 
-- **Dixit est gratuit, la transcription ne l'est pas toujours.** ElevenLabs facture environ 0,20 $ par heure de voix (prix relevé le 25/12/2026).
+- **Dixit est gratuit, la transcription ne l'est pas toujours.** ElevenLabs facture environ 0,20 $ par heure de voix (prix relevé le 25/12/2026). Le mode local ne coûte rien.
 - **La carte tape là où se trouve le curseur.** Arrête de dicter avant de verrouiller l'ordinateur ou de changer de fenêtre, et ne touche pas au clavier pendant qu'elle écrit.
 - **Sous Windows, tous les caractères du français s'écrivent.** Sur les autres systèmes, É devient E et œ devient oe. Les claviers propres au Mac ne sont pas pris en charge.
-- **Il faut Internet** sur le téléphone. L'ordinateur, lui, n'en a pas besoin.
+- **Il faut Internet** sur le téléphone, sauf en mode local. L'ordinateur, lui, n'en a pas besoin.
+- **Le mode local demande de la patience** : sur un Galaxy A52s, le texte arrive 15 à 40 secondes après la parole, et le téléphone chauffe un peu. Il faut un téléphone assez récent, avec 1 Go de mémoire libre.
 - **Ce projet est personnel** : il n'a aucun lien avec ElevenLabs ni avec Seeed Studio.
 
 ## Soutenir le projet
@@ -105,4 +108,4 @@ Dixit est gratuit et sans publicité. Si le pétrel t'épargne des heures de cla
 
 ## Crédits
 
-Le pétrel et la carte en 3D sont fabriqués par les scripts du projet. L'affichage 3D utilise [Filament](https://github.com/google/filament), le Bluetooth de la carte [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino), et l'installation depuis le navigateur [ESP Web Tools](https://github.com/esphome/esp-web-tools).
+Le pétrel et la carte en 3D sont fabriqués par les scripts du projet. L'affichage 3D utilise [Filament](https://github.com/google/filament), le mode local [whisper.cpp](https://github.com/ggml-org/whisper.cpp), le Bluetooth de la carte [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino), et l'installation depuis le navigateur [ESP Web Tools](https://github.com/esphome/esp-web-tools).

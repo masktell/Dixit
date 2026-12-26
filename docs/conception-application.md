@@ -17,13 +17,15 @@ Parler dans son téléphone et voir le texte s'écrire sur n'importe quel ordina
 - Dictée mains libres, écran éteint ou application en arrière-plan.
 - Micro d'un casque Bluetooth, iPhone.
 - Nettoyage du texte par une IA : à venir.
+- En local : texte affiché pendant la parole, modèle fourni ou téléchargé par l'application, passage automatique d'un mode à l'autre.
 
 ## Contraintes
 
 - Android 12 ou plus récent (`minSdk` 31), Kotlin et Jetpack Compose, dossier `android/` du dépôt, identifiant `app.dixit`.
 - Interface en français, identité visuelle propre à Dixit.
 - La carte et son protocole (`docs/protocole.md`) ne changent pas.
-- Transcription par ElevenLabs, en direct ou après la dictée selon le modèle, avec la clé de l'utilisateur, jamais inscrite dans le code.
+- Transcription **en ligne**, par ElevenLabs, en direct ou après la dictée selon le modèle, avec la clé de l'utilisateur, jamais inscrite dans le code.
+- Transcription **locale**, par Whisper large v3, sur les téléphones 64 bits (arm64) qui ont les instructions nécessaires. Aucun son ni texte ne quitte alors le téléphone, sauf vers la carte.
 - Ni la voix ni le texte ne sont enregistrés sur le téléphone ou écrits dans un journal.
 
 ## Écran principal
@@ -32,7 +34,7 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 
 | Couleur | État | Phrase | Appui |
 |---|---|---|---|
-| Gris | Carte non connectée, Bluetooth du téléphone coupé, ou clé absente | « Carte non connectée », « Bluetooth désactivé » ou « Clé ElevenLabs absente » | Ouvre les paramètres s'il manque la clé ou l'association, propose d'activer le Bluetooth s'il est coupé |
+| Gris | Carte non connectée, Bluetooth du téléphone coupé, clé ou modèle local absent | « Carte non connectée », « Bluetooth désactivé », « Clé ElevenLabs absente » ou « Modèle local absent » | Ouvre les paramètres s'il manque la clé, le modèle ou l'association, propose d'activer le Bluetooth s'il est coupé |
 | Bleu | Prêt | « Maintenir pour parler » | Commence la dictée |
 | Rouge | Doigt posé, micro ouvert | « Je t'écoute » | Relâcher termine |
 | Bleu foncé | Doigt relevé, fin du texte en cours | « J'écris… » | Commence une nouvelle dictée |
@@ -42,7 +44,7 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
 - **Autour du bouton :** ⚙ en haut à droite, `↵` (tape Entrée) en bas. Ils sont masqués pendant la dictée.
-- L'écran reste allumé pendant la dictée.
+- L'écran reste allumé pendant la dictée et jusqu'à la fin de l'écriture.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
 ### Pétrel
@@ -77,6 +79,7 @@ Il montre le texte non écrit et deux boutons : **Écrire** et **Effacer**. Rien
 | Clé refusée | « Clé ElevenLabs refusée », avec un accès au réglage |
 | Crédit épuisé | « Crédit ElevenLabs épuisé », avec un bouton **Recharger** qui ouvre le site d'ElevenLabs |
 | Service en panne ou trop lent | « ElevenLabs ne répond pas » |
+| Modèle local qui ne démarre pas ou calcul interrompu | « Le modèle local ne fonctionne pas », avec un accès au réglage ; la dictée est à refaire |
 | Micro occupé | « Micro utilisé par une autre application » |
 | Ordinateur absent ou port USB en veille | « L'ordinateur ne répond pas » |
 | Carte débranchée ou hors de portée | « Carte déconnectée » |
@@ -93,15 +96,17 @@ Le téléphone vibre à l'apparition d'un problème. Sans texte à récupérer, 
 
 La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvre sa page.
 
-- **Mise en route :** tant qu'il manque quelque chose, trois étapes à cocher en haut (clé, carte, clavier), la suivante mise en avant. Ensuite, un bandeau dit si tout est prêt ou ce qu'il faut faire.
-- **Dictée :** clé, modèle, langue.
+- **Mise en route :** tant qu'il manque quelque chose, trois étapes à cocher en haut (clé ou modèle local, carte, clavier), la suivante mise en avant. Ensuite, un bandeau dit si tout est prêt ou ce qu'il faut faire.
+- **Dictée :** mode, clé et modèle d'ElevenLabs ou modèle local, langue.
 - **Ordinateur :** carte, clavier.
-- **Aide :** lien vers le guide d'installation, version.
+- **Aide :** lien vers le guide d'installation, crédits, version.
 
 | Réglage | Détail | Départ |
 |---|---|---|
+| Mode | En ligne ou Local | En ligne |
 | Clé ElevenLabs | Étapes pour l'obtenir, bouton Coller, vérification, accès au crédit | Vide |
 | Modèle | Tous les modèles qu'ElevenLabs accepte, en direct ou après la dictée, avec leur prix par heure | Scribe v3 Live |
+| Modèle local | Fichier de Whisper large v3 choisi sur le téléphone ou sa carte SD | Vide |
 | Toujours en français | Sinon, la langue est reconnue automatiquement | Oui |
 | Carte | État, association, oubli, sens du voyant animé au rythme réel | |
 | Clavier | Les cinq claviers de la carte et leur schéma | AZERTY France |
@@ -110,7 +115,7 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 | Phrase d'essai | Montre le résultat attendu ; s'il est différent, dit quoi changer | |
 
 - L'application s'ouvre toujours sur l'écran principal ; les réglages se font uniquement ici.
-- Effacer la clé et oublier la carte demandent une confirmation.
+- Effacer la clé, oublier la carte et oublier le modèle local demandent une confirmation.
 - La clé est vérifiée à la saisie, en ouvrant une session de transcription sans envoyer de son.
 - L'association montre le bouton BOOT sur un dessin, cherche la carte par son service, s'y connecte et lance l'association. Si le Bluetooth du téléphone est coupé, elle propose d'abord de l'activer. Un échec dit si la carte est introuvable ou si l'association a été refusée.
 - Clavier, système et vitesse sont gardés par la carte. L'application les lit à la connexion et relit après chaque écriture.
@@ -119,11 +124,41 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 - Un rappel : « Ta voix est envoyée à ElevenLabs, qui peut la conserver. Ne dicte pas d'information confidentielle, comme l'identité d'une personne. »
 - La clé est chiffrée par le coffre d'Android (Keystore) et exclue des sauvegardes.
 
+### Mode en ligne ou local
+
+- Seuls les réglages du mode choisi sont affichés. Ceux de l'autre mode restent enregistrés, clé comprise ; la langue est commune.
+- Le mode rappelle où va la voix : « Ta voix est envoyée à ElevenLabs » ou « Ta voix reste sur le téléphone ».
+- En local, l'application ne contacte plus ElevenLabs, ni pour les modèles ni pour les prix. La recherche d'une nouvelle version sur GitHub continue.
+- Une dictée se termine dans le mode où elle a commencé.
+- Un téléphone qui ne peut pas exécuter le modèle voit pourquoi Local est indisponible.
+
+À **chaque** passage de En ligne à Local :
+
+> **Passer en mode local ?**
+> La transcription se fera sur ton téléphone. Selon sa puissance, le texte peut mettre jusqu'à 40 secondes à s'écrire.
+>
+> Annuler · Passer en local
+
+« Annuler » ou un appui à côté laisse le mode En ligne. La durée est celle du cas le plus lent sur un Galaxy A52s, arrondie au-dessus : modèle de 0,9 Go à charger depuis une carte SD, puis 30 secondes de parole. Elle passe à 60 secondes si la langue est reconnue automatiquement, ce qui demande un calcul de plus.
+
+### Modèle local
+
+- Whisper large v3, format ggml ; la page conseille la version rapide `ggml-large-v3-turbo-q8_0.bin` et mène à sa page de téléchargement.
+- Le fichier se choisit avec le sélecteur d'Android. **Aucune copie :** il est lu là où il se trouve, et l'application garde le droit de le relire. Oublier le modèle rend ce droit sans effacer le fichier.
+- Il est contrôlé d'après son en-tête. Refus : « Ce fichier n'est pas Whisper large v3 ».
+- S'il a été déplacé ou effacé, ou la carte SD retirée, l'écran redevient gris : « Modèle local absent ».
+
+### Crédits
+
+L'auteur et son GitHub, un court mot sur le projet, un bouton **M'offrir un café avec Buy Me a Coffee** (`https://buymeacoffee.com/masktell`) et les outils libres utilisés, avec leur licence.
+
 ## Dictée
 
 ```
-micro → mémoire → ElevenLabs → texte définitif → messages numérotés → carte
+micro → mémoire → ElevenLabs ou modèle local → texte définitif → messages numérotés → carte
 ```
+
+En ligne :
 
 1. **Appui :** le micro démarre et le son s'accumule en mémoire. Passé 0,3 seconde, l'application se connecte à ElevenLabs et envoie tout depuis le début.
 2. **Pendant la parole :** le texte provisoire s'affiche seulement sur le téléphone. Une phrase finie part vers la carte dès qu'elle est stable : la suivante a commencé et deux réponses de suite la donnent identique, ou elle est restée inchangée 1,5 seconde. Une phrase écrite n'est plus modifiée ; le texte définitif sert à écrire la suite. Au-delà de 20 secondes, le texte définitif est demandé après une phrase finie suivie d'une seconde de silence.
@@ -131,6 +166,19 @@ micro → mémoire → ElevenLabs → texte définitif → messages numérotés 
 4. **Fin :** la connexion à ElevenLabs se ferme à la réception de ce texte, ou après 5 secondes. Dans ce dernier cas, le texte provisoire restant passe à l'écran orange.
 
 Une dictée commencée pendant que la précédente se termine est enregistrée tout de suite et transcrite ensuite, pour garder l'ordre.
+
+### Modèle local
+
+1. **Chargement :** à l'ouverture de l'application, environ 15 secondes depuis une carte SD. Une dictée peut commencer avant la fin : le son reste en mémoire.
+2. **Pendant la parole :** le son est découpé dans un silence, en morceaux de 20 à 29 secondes. Chacun demande 15 à 22 secondes de calcul sur un Galaxy A52s, quelle que soit sa longueur : plus courts, ils prendraient du retard sur la parole. Les premiers s'écrivent pendant que l'on parle encore.
+3. **Relâchement :** le dernier morceau se calcule ; l'écran reste bleu foncé, « J'écris… ».
+
+- Sans voix dans le son, rien n'est calculé ni écrit : Whisper invente du texte dans le silence. Un passage qu'il juge lui-même muet est ignoré.
+- Whisper calcule toujours sur sa fenêtre complète de 30 secondes.
+- Sans réponse en 3 minutes, la dictée s'arrête avec l'écran orange.
+- Quitter l'application coupe le micro. Un texte terminé après la fermeture de la liaison passe à l'écran orange au retour : le curseur a pu changer de place.
+- Le modèle occupe environ 1 Go de mémoire. Il en est retiré quand l'application est quittée ou repasse En ligne, une fois la dictée finie. S'il n'y a pas assez de mémoire libre, il n'est pas chargé.
+- Le calcul est fait par whisper.cpp, compilé dans l'application (sous-module `third_party/whisper.cpp`), sur quatre fils.
 
 ### ElevenLabs
 
@@ -163,10 +211,11 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 
 | Module | Rôle | Dépend d'Android |
 |---|---|---|
-| `core` | Protocole de la carte, découpage du texte, suivi des messages, messages d'ElevenLabs, états de l'écran, tables des claviers | Non |
+| `core` | Protocole de la carte, découpage du texte et du son, suivi des messages, messages d'ElevenLabs, mouvements du pétrel, états de l'écran, tables des claviers | Non |
+| `whisper` | Transcription sur le téléphone, par whisper.cpp | Oui |
 | `app` | Écrans, micro, Bluetooth, connexion à ElevenLabs, réglages | Oui |
 
-L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la dictée et des réglages. Le micro, la carte et ElevenLabs sont derrière des interfaces, pour les remplacer dans les tests.
+L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la dictée et des réglages. Le micro, la carte, ElevenLabs et le modèle local sont derrière des interfaces, pour les remplacer dans les tests.
 
 ## Vérification
 
@@ -174,7 +223,9 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 - découpage : accents, caractères de 1 à 4 octets, limite exacte ;
 - suivi des messages : doublon, file pleine, coupure courte, coupure longue, session à zéro, texte abandonné ;
 - dictée : appui trop court, relâchement avant la connexion, deux dictées rapprochées, absence de réponse, chaque erreur d'ElevenLabs ;
-- états de l'écran ;
+- dictée locale : découpage dans un silence, parole sans pause, silence complet, dictées rapprochées, chargement long, échec du modèle, mode changé en cours de route ;
+- pétrel : mouvement continu entre toutes les attitudes, ailes repliées hors fin de l'écriture, yeux parallèles, bec au sol pendant l'écriture ;
+- états de l'écran, dans les deux modes ;
 - schémas des claviers identiques aux tables de la carte.
 
 **Dès le début de la construction, avec la vraie clé :** réponse d'ElevenLabs à `commit: true`, pour les deux modèles, y compris quand il ne reste rien à transcrire.
@@ -184,4 +235,7 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 - phrase courte, dictée de deux minutes, dictées rapprochées ;
 - premier et dernier mot présents ;
 - mode avion, clé fausse, carte débranchée en pleine dictée ;
-- application quittée doigt posé : le micro se coupe.
+- application quittée doigt posé : le micro se coupe ;
+- fluidité de chaque attitude du pétrel, pendant un calcul local compris.
+
+**Sur le téléphone, avec le vrai modèle :** `WhisperEngineTest`, qui reçoit en arguments le chemin du modèle et un dossier de voix : temps de chargement et de calcul, dictée de deux minutes, deux dictées rapprochées, silence.
