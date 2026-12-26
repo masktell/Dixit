@@ -61,11 +61,12 @@ class DictationTest {
     private class Bench(val test: TestScope) {
         val mic = FakeMicrophone()
         val sessions = mutableListOf<FakeSession>()
+        val models = mutableListOf<SpeechModel>()
         val written = mutableListOf<String>()
         var model = SpeechModel.V3_LIVE
         val dictation = Dictation(
             mic,
-            object : Transcriber { override fun open(config: SpeechConfig) = FakeSession().also { sessions += it } },
+            object : Transcriber { override fun open(config: SpeechConfig) = FakeSession().also { sessions += it; models += config.model } },
             test.backgroundScope,
             { SpeechConfig("k", model, true) },
             { written += it },
@@ -86,6 +87,25 @@ class DictationTest {
         assertTrue(sessions.isEmpty())
         pass(2000)
         assertFalse(state.tooShort)
+    }
+
+    @Test fun `mode changé avant la fin, chaque dictée garde le sien`() = bench {
+        startReady()
+        dictation.release()
+        pass(1)
+        hold(1_000)            // attend la fin de la première
+        model = SpeechModel.LOCAL
+        sessions[0].say(SpeechEvent.Final("Un."))
+        sessions[0].incoming.close()
+        pass(1)
+        assertEquals(listOf(SpeechModel.V3_LIVE, SpeechModel.V3_LIVE), models)
+        sessions[1].say(SpeechEvent.Ready)
+        pass(1)
+        sessions[1].say(SpeechEvent.Final("Deux."))
+        sessions[1].incoming.close()
+        pass(2_000)
+        hold(1_000)
+        assertEquals(SpeechModel.LOCAL, models.last())
     }
 
     @Test fun `modèle qui transcrit après la dictée, réponse attendue une minute`() = bench {

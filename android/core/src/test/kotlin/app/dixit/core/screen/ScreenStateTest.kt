@@ -13,15 +13,16 @@ class ScreenStateTest {
     private val rest = DictationState()
 
     private fun screen(
-        hasKey: Boolean = true, link: LinkState = LinkState.CONNECTED, dictation: DictationState = rest,
+        missingSpeech: Missing? = null, link: LinkState = LinkState.CONNECTED, dictation: DictationState = rest,
         unwritten: Unwritten? = null, idle: Boolean = true,
-    ) = screenState(hasKey, link, dictation, unwritten, idle)
+    ) = screenState(missingSpeech, link, dictation, unwritten, idle)
 
     private fun problem(message: String, text: String? = null, check: Boolean = false, settings: Boolean = false) =
         ScreenState.Problem(message, text, check, settings)
 
     @Test fun `réglage manquant`() {
-        assertEquals(ScreenState.NotReady(Missing.KEY), screen(hasKey = false))
+        assertEquals(ScreenState.NotReady(Missing.KEY), screen(missingSpeech = Missing.KEY))
+        assertEquals(ScreenState.NotReady(Missing.LOCAL_MODEL), screen(missingSpeech = Missing.LOCAL_MODEL, link = LinkState.SEARCHING))
         assertEquals(ScreenState.NotReady(Missing.PAIRING), screen(link = LinkState.NOT_PAIRED))
         assertEquals(ScreenState.NotReady(Missing.CARD), screen(link = LinkState.SEARCHING))
         assertEquals(ScreenState.NotReady(Missing.PAIRING_AGAIN), screen(link = LinkState.PAIRING_REFUSED))
@@ -52,6 +53,7 @@ class ScreenStateTest {
             SpeechProblem.KEY_REFUSED to problem("Clé ElevenLabs refusée", settings = true),
             SpeechProblem.NO_CREDIT to problem("Crédit ElevenLabs épuisé").copy(noCredit = true),
             SpeechProblem.NOT_RESPONDING to problem("ElevenLabs ne répond pas"),
+            SpeechProblem.LOCAL_FAILED to problem("Le modèle local ne fonctionne pas", settings = true),
         )
         for ((cause, expected) in phrases)
             assertEquals(expected, screen(dictation = rest.copy(problem = DictationProblem.Speech(cause))))

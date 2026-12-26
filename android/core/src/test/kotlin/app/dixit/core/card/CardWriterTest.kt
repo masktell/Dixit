@@ -99,6 +99,32 @@ class CardWriterTest {
     }
 
     @Test
+    fun `texte arrivé après la fermeture de la liaison, jamais tapé seul`() = bench { b ->
+        b.card.dropLink()
+        b.writer.hold("un ")
+        b.writer.hold("deux ")
+        b.card.restoreLink()
+        advanceTimeBy(5_000)
+        assertEquals("", b.typed)
+        assertEquals(Unwritten("un deux ", CardProblem.DISCONNECTED, maybePartlyTyped = false), b.writer.unwritten.value)
+        b.writer.rewrite()
+        advanceTimeBy(2_000)
+        assertEquals("un deux ", b.typed)
+    }
+
+    @Test
+    fun `texte gardé à la suite de celui qui attendait la carte`() = bench { b ->
+        b.card.dropLink()
+        b.writer.enqueue("un ")
+        advanceTimeBy(500)
+        b.writer.hold("deux ")
+        b.card.restoreLink()
+        advanceTimeBy(5_000)
+        assertEquals("un deux ", b.writer.unwritten.value?.text)
+        assertEquals("", b.typed)
+    }
+
+    @Test
     fun `carte débranchée en pleine frappe, puis rewrite`() = bench { b ->
         b.writer.enqueue("une phrase assez longue ")
         advanceTimeBy(300)

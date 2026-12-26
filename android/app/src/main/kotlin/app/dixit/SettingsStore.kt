@@ -2,38 +2,54 @@ package app.dixit
 
 import android.content.Context
 import androidx.core.content.edit
+import app.dixit.core.screen.Missing
 import app.dixit.core.speech.ModelCatalog
 import app.dixit.core.speech.SpeechModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Où la voix devient du texte : chez ElevenLabs ou sur le téléphone. */
+enum class SpeechMode { ONLINE, LOCAL }
+
 data class AppSettings(
+    val mode: SpeechMode = SpeechMode.ONLINE,
     val apiKey: String? = null,
     val model: SpeechModel = SpeechModel.V3_LIVE,
     val catalog: ModelCatalog = ModelCatalog.DEFAULT,
+    val localModel: LocalModel? = null,
     val french: Boolean = true,
     val cardAddress: String? = null,
     /** La phrase d'essai s'est écrite correctement sur l'ordinateur. */
     val keyboardChecked: Boolean = false,
 ) {
+    /** Ce qui manque pour transcrire dans le mode choisi, ou null. [modelPresent] : le fichier du modèle local est lisible. */
+    fun missingSpeech(modelPresent: Boolean): Missing? = when (mode) {
+        SpeechMode.ONLINE -> Missing.KEY.takeIf { apiKey == null }
+        SpeechMode.LOCAL -> Missing.LOCAL_MODEL.takeIf { localModel == null || !modelPresent }
+    }
+
     /** Sans la clé, pour qu'elle n'arrive jamais dans un journal. */
-    override fun toString() = "AppSettings(model=$model, french=$french)"
+    override fun toString() = "AppSettings(mode=$mode, model=$model, french=$french)"
 }
 
 /** Réglages du téléphone. La clé est chiffrée ; une clé devenue illisible compte comme absente. */
-class SettingsStore(context: Context) {
-    private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val secrets = SecretBox("dixit.apiKey")
+class SettingsStore(context: Context, name: String = "settings", secret: String = "dixit.apiKey") {
+    private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+    private val secrets = SecretBox(secret)
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private fun load(): AppSettings {
         val catalog = preferences.getString(CATALOG, null)?.let(ModelCatalog::decode) ?: ModelCatalog.DEFAULT
         return AppSettings(
+            mode = if (preferences.getBoolean(LOCAL, false)) SpeechMode.LOCAL else SpeechMode.ONLINE,
             apiKey = preferences.getString(KEY, null)?.let { runCatching { secrets.decrypt(it) }.getOrNull() },
             model = catalog.choose(preferences.getString(MODEL, null)),
             catalog = catalog,
+            localModel = preferences.getString(LOCAL_URI, null)?.let {
+                LocalModel(it, preferences.getString(LOCAL_NAME, null).orEmpty(), preferences.getLong(LOCAL_BYTES, 0))
+            },
             french = preferences.getBoolean(FRENCH, true),
             cardAddress = preferences.getString(CARD, null),
             keyboardChecked = preferences.getBoolean(KEYBOARD, false),
@@ -45,6 +61,18 @@ class SettingsStore(context: Context) {
         if (key == null) secrets.delete()
         preferences.edit { putString(KEY, sealed) }
         _settings.value = _settings.value.copy(apiKey = key)
+    }
+
+    fun setMode(mode: SpeechMode) {
+        preferences.edit { putBoolean(LOCAL, mode == SpeechMode.LOCAL) }
+        _settings.value = _settings.value.copy(mode = mode)
+    }
+
+    fun setLocalModel(model: LocalModel?) {
+        preferences.edit {
+            putString(LOCAL_URI, model?.uri).putString(LOCAL_NAME, model?.name).putLong(LOCAL_BYTES, model?.bytes ?: 0)
+        }
+        _settings.value = _settings.value.copy(localModel = model)
     }
 
     fun setModel(model: SpeechModel) {
@@ -84,6 +112,10 @@ class SettingsStore(context: Context) {
     private companion object {
         const val KEY = "apiKey"
         const val MODEL = "model"
+        const val LOCAL = "local"
+        const val LOCAL_URI = "localModelUri"
+        const val LOCAL_NAME = "localModelName"
+        const val LOCAL_BYTES = "localModelBytes"
         const val CATALOG = "catalog"
         const val CHECKED = "catalogChecked"
         const val FRENCH = "french"

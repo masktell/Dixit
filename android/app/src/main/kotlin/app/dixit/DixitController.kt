@@ -1,6 +1,8 @@
 package app.dixit
 
+import android.app.ActivityManager
 import android.content.Context
+import android.net.Uri
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.CardWriter
 import app.dixit.core.card.LinkLostException
@@ -9,8 +11,15 @@ import app.dixit.core.card.TextPrep
 import app.dixit.core.dictation.Dictation
 import app.dixit.core.screen.ScreenState
 import app.dixit.core.screen.screenState
+import app.dixit.core.speech.LocalEngineException
+import app.dixit.core.speech.LocalTranscriber
 import app.dixit.core.speech.SpeechConfig
+import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
+import app.dixit.core.speech.SpeechSession
+import app.dixit.core.speech.Transcriber
+import app.dixit.whisper.WhisperEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -19,10 +28,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.FileNotFoundException
 import java.security.SecureRandom
 import java.time.LocalDate
 
@@ -30,7 +41,7 @@ import java.time.LocalDate
 class DixitController(context: Context) {
     private val scope: CoroutineScope = MainScope()
     private val random = SecureRandom()
-    private val transcriber = ScribeTranscriber()
+    private val online = ScribeTranscriber()
 
     val store = SettingsStore(context)
     val update = UpdateChecker(
@@ -40,7 +51,25 @@ class DixitController(context: Context) {
     )
     val link = BleCardLink(context, store, scope)
     private val writer = CardWriter(link, scope) { random.nextInt(1, Int.MAX_VALUE).toLong() }
-    private val dictation = Dictation(AndroidMicrophone(), transcriber, scope, ::speechConfig, writer::enqueue)
+
+    private val files = ModelFiles(context.contentResolver)
+    private val activities = context.getSystemService(ActivityManager::class.java)
+    private val engine = WhisperEngine(::freeMemory) { files.open(store.settings.value.localModel ?: throw FileNotFoundException()) }
+    private val local = LocalTranscriber(engine, scope)
+    private val transcriber = object : Transcriber {
+        override fun open(config: SpeechConfig): SpeechSession = (if (config.model == SpeechModel.LOCAL) local else online).open(config)
+    }
+    private val dictation = Dictation(AndroidMicrophone(), transcriber, scope, ::speechConfig, ::type)
+
+    private val _modelPresent = MutableStateFlow(true)
+
+    /** Faux si le fichier du modèle local a été déplacé ou effacé, ou si sa carte SD a été retirée. */
+    val modelPresent: StateFlow<Boolean> = _modelPresent.asStateFlow()
+
+    private val visible = MutableStateFlow(false)
+
+    /** Une dictée se termine encore alors que la liaison a été fermée. */
+    private var late = false
 
     private val _cardSettings = MutableStateFlow<CardSettings?>(null)
 
@@ -48,12 +77,13 @@ class DixitController(context: Context) {
     val cardSettings: StateFlow<CardSettings?> = _cardSettings.asStateFlow()
 
     val screen: StateFlow<ScreenState> = combine(
-        store.settings, link.state, dictation.state, writer.unwritten, writer.idle,
-    ) { settings, card, speech, unwritten, idle ->
-        screenState(settings.apiKey != null, card, speech, unwritten, idle)
+        combine(store.settings, modelPresent) { settings, present -> settings.missingSpeech(present) },
+        link.state, dictation.state, writer.unwritten, writer.idle,
+    ) { missing, card, speech, unwritten, idle ->
+        screenState(missing, card, speech, unwritten, idle)
     }.stateIn(
         scope, SharingStarted.Eagerly,
-        screenState(store.settings.value.apiKey != null, link.state.value, dictation.state.value, null, true),
+        screenState(store.settings.value.missingSpeech(true), link.state.value, dictation.state.value, null, true),
     )
 
     private var leaving: Job? = null
@@ -66,12 +96,42 @@ class DixitController(context: Context) {
                 if (state == LinkState.CONNECTED) onCard { _cardSettings.value = link.readSettings() }
             }
         }
+        scope.launch { dictation.state.collect { if (!it.finishing) late = false } }
+        scope.launch {
+            // Le modèle occupe près d'un gigaoctet : il n'est gardé que s'il peut servir, et jamais retiré pendant une dictée.
+            combine(store.settings, visible, dictation.state) { settings, seen, speech ->
+                val wanted = seen && settings.mode == SpeechMode.LOCAL && settings.localModel != null
+                if (speech.listening || speech.finishing) null else wanted
+            }.distinctUntilChanged().collect { wanted ->
+                if (wanted == true) loadModel() else if (wanted == false) engine.release()
+            }
+        }
     }
 
-    private fun speechConfig() = store.settings.value.let { SpeechConfig(it.apiKey.orEmpty(), it.model, it.french) }
+    private fun speechConfig() = store.settings.value.let {
+        if (it.mode == SpeechMode.LOCAL) SpeechConfig("", SpeechModel.LOCAL, it.french) else SpeechConfig(it.apiKey.orEmpty(), it.model, it.french)
+    }
+
+    private fun freeMemory() = ActivityManager.MemoryInfo().also(activities::getMemoryInfo).availMem
+
+    private fun type(text: String) = if (late) writer.hold(text) else writer.enqueue(text)
+
+    /** Prépare le modèle sans attendre ; un échec sera dit à la prochaine dictée. */
+    private fun loadModel() {
+        scope.launch { try { engine.load() } catch (_: LocalEngineException) { } }
+    }
+
+    /** Vrai si la dictée est possible, vérifié à l'instant pour un modèle local. */
+    private fun checkModel(): Boolean {
+        val settings = store.settings.value
+        _modelPresent.value = settings.mode != SpeechMode.LOCAL || settings.localModel?.let(files::present) != false
+        return settings.missingSpeech(_modelPresent.value) == null
+    }
 
     fun shown() {
         leaving?.cancel()
+        checkModel()
+        visible.value = true
         link.start()
         updateModels()
         scope.launch { update.check() }
@@ -79,27 +139,33 @@ class DixitController(context: Context) {
 
     /** Relève les modèles et les prix d'ElevenLabs, une fois par jour au plus. */
     private fun updateModels() {
+        if (store.settings.value.mode == SpeechMode.LOCAL) return
         val key = store.settings.value.apiKey ?: return
         val today = LocalDate.now().toString()
         if (updating?.isActive == true || store.catalogChecked == today) return
         updating = scope.launch {
-            transcriber.update(store.settings.value.catalog, key, today)?.let { store.setCatalog(it, today) }
+            online.update(store.settings.value.catalog, key, today)?.let { store.setCatalog(it, today) }
         }
     }
 
     /** Micro coupé aussitôt ; la liaison reste ouverte le temps d'écrire la dernière dictée. */
     fun hidden() {
         dictation.release()
+        visible.value = false
         leaving?.cancel()
         leaving = scope.launch {
             withTimeoutOrNull(LEAVE_MS) {
                 combine(dictation.state, writer.idle) { speech, idle -> idle && !speech.finishing }.first { it }
             }
+            late = dictation.state.value.finishing
             link.stop()
         }
     }
 
-    fun press() = dictation.press()
+    fun press() {
+        if (checkModel()) dictation.press()
+    }
+
     fun release() = dictation.release()
     fun enter() = writer.enqueue("\n")
 
@@ -118,12 +184,41 @@ class DixitController(context: Context) {
     /** Vérifie la clé et la garde si elle est valable. Renvoie ce qui l'empêche d'être utilisée. */
     suspend fun saveKey(key: String): SpeechProblem? {
         val live = store.settings.value.let { if (it.model.live) it.model else it.catalog.models.first { model -> model.live } }
-        val problem = transcriber.checkKey(speechConfig().copy(apiKey = key, model = live))
+        val problem = online.checkKey(SpeechConfig(key, live, store.settings.value.french))
         if (problem == null || problem == SpeechProblem.NO_CREDIT) {
             store.setApiKey(key)
             updateModels()
         }
         return problem
+    }
+
+    fun setMode(mode: SpeechMode) {
+        store.setMode(mode)
+        checkModel()
+        updateModels()
+    }
+
+    /** Utilise le modèle du fichier [uri]. Renvoie la raison d'un refus, ou null. */
+    suspend fun chooseModel(uri: Uri): String? {
+        val model = try {
+            files.read(uri)?.also(files::keep) ?: return "Ce fichier n'est pas Whisper large v3"
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            return "Ce fichier est illisible"
+        }
+        replaceModel(model)
+        return null
+    }
+
+    fun forgetModel() = replaceModel(null)
+
+    private fun replaceModel(model: LocalModel?) {
+        val previous = store.settings.value.localModel
+        store.setLocalModel(model)
+        if (previous != null && previous.uri != model?.uri) files.forget(previous)
+        checkModel()
+        engine.release()
+        if (model != null && store.settings.value.mode == SpeechMode.LOCAL) loadModel()
     }
 
     fun changeCard(settings: CardSettings) {

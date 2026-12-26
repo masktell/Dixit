@@ -7,7 +7,7 @@ import app.dixit.core.dictation.DictationProblem
 import app.dixit.core.dictation.DictationState
 import app.dixit.core.speech.SpeechProblem
 
-enum class Missing { KEY, PAIRING, PAIRING_AGAIN, BLUETOOTH, CARD }
+enum class Missing { KEY, PAIRING, PAIRING_AGAIN, BLUETOOTH, CARD, LOCAL_MODEL }
 
 sealed interface ScreenState {
     data class NotReady(val missing: Missing) : ScreenState
@@ -25,9 +25,9 @@ sealed interface ScreenState {
     ) : ScreenState
 }
 
-/** Seul endroit où l'état de l'écran est décidé. */
+/** Seul endroit où l'état de l'écran est décidé. [missingSpeech] : ce qui manque pour transcrire, ou null. */
 fun screenState(
-    hasKey: Boolean,
+    missingSpeech: Missing?,
     link: LinkState,
     dictation: DictationState,
     unwritten: Unwritten?,
@@ -38,13 +38,13 @@ fun screenState(
         dictation.listening -> ScreenState.Listening(dictation.heard, dictation.level)
         problem != null -> ScreenState.Problem(
             phrase(problem), dictation.unheardText, checkComputer = false,
-            opensSettings = problem == DictationProblem.Speech(SpeechProblem.KEY_REFUSED),
+            opensSettings = problem in listOf(SpeechProblem.KEY_REFUSED, SpeechProblem.LOCAL_FAILED).map(DictationProblem::Speech),
             noCredit = problem == DictationProblem.Speech(SpeechProblem.NO_CREDIT),
         )
         unwritten != null -> ScreenState.Problem(
             phrase(unwritten.problem), unwritten.text, unwritten.maybePartlyTyped, opensSettings = false,
         )
-        !hasKey -> ScreenState.NotReady(Missing.KEY)
+        missingSpeech != null -> ScreenState.NotReady(missingSpeech)
         link == LinkState.NOT_PAIRED -> ScreenState.NotReady(Missing.PAIRING)
         link == LinkState.BLUETOOTH_OFF -> ScreenState.NotReady(Missing.BLUETOOTH)
         link == LinkState.PAIRING_REFUSED -> ScreenState.NotReady(Missing.PAIRING_AGAIN)

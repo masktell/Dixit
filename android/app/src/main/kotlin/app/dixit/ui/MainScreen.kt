@@ -73,6 +73,7 @@ private fun look(state: ScreenState) = when (state) {
         StateColors.NotReady, DixitIcons.Unplugged,
         when (state.missing) {
             Missing.KEY -> "Clé ElevenLabs absente"
+            Missing.LOCAL_MODEL -> "Modèle local absent"
             Missing.PAIRING, Missing.CARD -> "Carte non connectée"
             Missing.BLUETOOTH -> "Bluetooth désactivé"
             Missing.PAIRING_AGAIN -> "Carte à associer de nouveau"
@@ -126,10 +127,11 @@ fun MainScreen(
     val problem = (state as? ScreenState.Problem)?.message
     LaunchedEffect(problem) { if (problem != null) haptics.performHapticFeedback(HapticFeedbackType.Reject) }
 
-    val listening = state is ScreenState.Listening
+    // Écran éteint, la liaison se fermerait avant la fin d'un calcul local.
+    val busy = state is ScreenState.Listening || state is ScreenState.Finishing
     val view = LocalView.current
-    DisposableEffect(listening) {
-        view.keepScreenOn = listening
+    DisposableEffect(busy) {
+        view.keepScreenOn = busy
         onDispose { view.keepScreenOn = false }
     }
 
@@ -204,7 +206,7 @@ private fun Petrel(state: ScreenState, banner: Int, share: Float, modifier: Modi
 }
 
 private fun hint(missing: Missing) = when (missing) {
-    Missing.KEY, Missing.PAIRING -> "Touche l'écran pour ouvrir les paramètres"
+    Missing.KEY, Missing.LOCAL_MODEL, Missing.PAIRING -> "Touche l'écran pour ouvrir les paramètres"
     Missing.PAIRING_AGAIN -> "Oublie « Dixit » dans les réglages Bluetooth du téléphone, puis touche l'écran pour l'associer de nouveau"
     Missing.BLUETOOTH -> "Touche l'écran pour l'activer"
     Missing.CARD -> "Branche la carte à l'ordinateur"

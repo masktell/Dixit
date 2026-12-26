@@ -64,6 +64,12 @@ class CardWriter(
         wake.trySend(Unit)
     }
 
+    /** Garde un texte arrivé trop tard pour être tapé sans danger : le curseur a pu changer de place. */
+    fun hold(text: String) {
+        if (_unwritten.value == null) fail(CardProblem.DISCONNECTED)
+        enqueue(text)
+    }
+
     /** Tape le texte non écrit. */
     fun rewrite() {
         val text = _unwritten.value?.text ?: return

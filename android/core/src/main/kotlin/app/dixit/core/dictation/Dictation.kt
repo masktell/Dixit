@@ -54,7 +54,8 @@ class Dictation(
     private val config: () -> SpeechConfig,
     private val onText: (String) -> Unit,
 ) {
-    private class Take {
+    /** [config] : réglages au moment de l'appui, gardés jusqu'à la fin de la dictée. */
+    private class Take(val config: SpeechConfig) {
         val sound = Channel<ByteArray>(Channel.UNLIMITED)
         var recorder: Job? = null
         var threshold: Job? = null
@@ -96,7 +97,7 @@ class Dictation(
 
     fun press() {
         if (recording != null || _state.value.problem != null) return
-        val take = Take()
+        val take = Take(config())
         recording = take
         hint?.cancel()
         _state.update { it.copy(heard = "", level = 0f, tooShort = false) }
@@ -161,7 +162,7 @@ class Dictation(
     }
 
     private suspend fun transcribe(take: Take) = coroutineScope {
-        val config = config()
+        val config = take.config
         val local = config.model == SpeechModel.LOCAL
         val finishMs = if (local) LOCAL_MS else if (config.model.live) FINISH_MS else RECORDING_MS
         val session = transcriber.open(config)
