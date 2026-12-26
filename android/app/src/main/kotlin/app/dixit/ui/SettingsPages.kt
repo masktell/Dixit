@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.dixit.AppSettings
+import app.dixit.LocalModel
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.keyboard.Keyboards
@@ -40,7 +41,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private const val KEYS_ADDRESS = "https://elevenlabs.io/app/settings/api-keys"
+private const val MODELS_ADDRESS = "https://huggingface.co/ggerganov/whisper.cpp/tree/main"
+private const val AUTHOR_ADDRESS = "https://github.com/masktell"
+private const val COFFEE_ADDRESS = "https://buymeacoffee.com/masktell"
 private const val CREDIT_ADDRESS = "https://elevenlabs.io/app/subscription"
+
+private const val MODEL_FILE = "ggml-large-v3-turbo-q8_0.bin"
 
 /** Phrase tapée par la carte, voir `firmware/src/main.cpp`. */
 private const val TEST_PHRASE = "Dixit : aàâ eéèêë iîï oô uùû ç, 0123456789, @ # € ( ) ? ! É È Ç œ « »"
@@ -138,6 +144,67 @@ internal fun ModelPage(settings: AppSettings, choose: (SpeechModel) -> Unit) {
     Paragraph("Prix par heure de voix, relevés sur elevenlabs.io le $date. La liste se met à jour toute seule.")
 }
 
+/** [present] : le fichier du modèle est lisible. [problem] : raison du refus du dernier fichier choisi. */
+@Composable
+internal fun LocalModelPage(model: LocalModel?, present: Boolean, problem: String?, actions: SettingsActions) {
+    var forgetting by remember { mutableStateOf(false) }
+    val site = LocalUriHandler.current
+
+    problem?.let { Notice(DixitIcons.Warning, it, "Choisis le fichier «\u00A0$MODEL_FILE\u00A0».", Tone.ATTENTION) }
+    if (model != null) {
+        if (present) Notice(DixitIcons.Check, "Modèle prêt", "Ta voix reste sur le téléphone.", Tone.GOOD)
+        else Notice(DixitIcons.Warning, "Fichier introuvable", "Remets la carte SD, ou choisis de nouveau le fichier.", Tone.ATTENTION)
+        Panel {
+            Text(model.name, style = MaterialTheme.typography.bodyLarge)
+            Text(model.size, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Group(null) {
+            Entry(DixitIcons.Phone, "Choisir un autre fichier", null, null, onClick = actions.chooseModel)
+            Entry(DixitIcons.Delete, "Oublier ce modèle", null, null) { forgetting = true }
+        }
+    } else {
+        Paragraph("Dixit utilise Whisper large v3, un modèle gratuit qui transforme ta voix en texte sans Internet.")
+        Group("Obtenir le modèle") {
+            Numbered(1, "Télécharge le fichier «\u00A0$MODEL_FILE\u00A0» (874 Mo), si tu ne l'as pas déjà.")
+            Numbered(2, "Choisis-le ici. Il peut être dans le téléphone ou sur une carte SD.")
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(actions.chooseModel, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Choisir le fichier") }
+            OutlinedButton({ runCatching { site.openUri(MODELS_ADDRESS) } }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Ouvrir la page de téléchargement") }
+        }
+    }
+    Paragraph("Le fichier est lu là où il se trouve, sans copie. Ne le déplace pas et ne l'efface pas.")
+
+    if (forgetting) Confirm(
+        "Oublier ce modèle ?", "Le fichier reste sur le téléphone ; tu pourras le choisir de nouveau.", "Oublier",
+        onConfirm = actions.forgetModel, onClose = { forgetting = false },
+    )
+}
+
+@Composable
+internal fun CreditsPage() {
+    val site = LocalUriHandler.current
+    val open = { address: String -> runCatching { site.openUri(address) }; Unit }
+    Group("Fait par masktell") {
+        Entry(DixitIcons.Open, "github.com/masktell", "Le code de Dixit et mes autres projets", null) { open(AUTHOR_ADDRESS) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Heading("Soutenir le projet")
+        Paragraph("Dixit est gratuit et sans publicité. Si le pétrel t'épargne des heures de clavier, un petit café fait toujours plaisir. Merci ! ☕")
+        Button({ open(COFFEE_ADDRESS) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("M'offrir un café avec Buy Me a Coffee") }
+    }
+    Group("Outils libres utilisés") {
+        for ((name, use, address) in tools) Entry(DixitIcons.Open, name, use, null) { open(address) }
+    }
+}
+
+private val tools = listOf(
+    Triple("Filament", "Le pétrel en 3D · licence Apache 2.0", "https://github.com/google/filament"),
+    Triple("whisper.cpp", "Le mode local · licence MIT", "https://github.com/ggml-org/whisper.cpp"),
+    Triple("OkHttp", "La liaison avec Internet · licence Apache 2.0", "https://github.com/square/okhttp"),
+    Triple("NimBLE-Arduino", "Le Bluetooth de la carte · licence Apache 2.0", "https://github.com/h2zero/NimBLE-Arduino"),
+)
+
 @Composable
 internal fun CardPage(link: LinkState, known: Boolean, actions: SettingsActions) {
     var pairing by remember { mutableStateOf(false) }
@@ -216,11 +283,12 @@ internal fun KeyboardPage(card: CardSettings?, actions: SettingsActions) {
     }
 }
 
+/** [danger] : l'action fait perdre un réglage. */
 @Composable
-private fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onClose: () -> Unit) = AlertDialog(
+internal fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onClose: () -> Unit, danger: Boolean = true) = AlertDialog(
     onDismissRequest = onClose,
     title = { Text(title) },
     text = { Text(text) },
-    confirmButton = { TextButton({ onClose(); onConfirm() }) { Text(action, color = MaterialTheme.colorScheme.error) } },
+    confirmButton = { TextButton({ onClose(); onConfirm() }) { Text(action, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) } },
     dismissButton = { TextButton(onClose) { Text("Annuler") } },
 )

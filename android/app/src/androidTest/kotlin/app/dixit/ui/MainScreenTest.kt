@@ -143,6 +143,8 @@ class MainScreenTest {
         show(ScreenState.NotReady(Missing.CARD))
         touch { down(center); up() }
         expect()
+        state = ScreenState.NotReady(Missing.LOCAL_MODEL)
+        rule.onNodeWithText("Modèle local absent").assertIsDisplayed()
         state = ScreenState.NotReady(Missing.KEY)
         rule.waitForIdle()
         touch { down(center); up() }

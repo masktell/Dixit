@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -97,10 +98,10 @@ internal fun SwitchEntry(icon: ImageVector, title: String, detail: String, on: B
     }
 
 @Composable
-internal fun ChoiceEntry(title: String, detail: String?, selected: Boolean, end: String? = null, onChoose: () -> Unit) {
+internal fun ChoiceEntry(title: String, detail: String?, selected: Boolean, end: String? = null, enabled: Boolean = true, onChoose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Line(Modifier.selectable(selected, role = Role.RadioButton, onClick = onChoose), if (selected) colors.primaryContainer else colors.surfaceContainer) {
-        RadioButton(selected, onClick = null)
+    Line(Modifier.selectable(selected, enabled, role = Role.RadioButton, onClick = onChoose).alpha(if (enabled) 1f else 0.5f), if (selected) colors.primaryContainer else colors.surfaceContainer) {
+        RadioButton(selected, onClick = null, enabled = enabled)
         Texts(title, detail)
         end?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
     }

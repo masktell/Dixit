@@ -2,6 +2,7 @@ package app.dixit
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -19,12 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import app.dixit.core.update.Release
 import app.dixit.ui.DixitTheme
 import app.dixit.ui.MainScreen
 import app.dixit.ui.PermissionDialog
 import app.dixit.ui.SettingsActions
 import app.dixit.ui.SettingsScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val controller get() = (application as DixitApplication).controller
@@ -50,6 +53,19 @@ class MainActivity : ComponentActivity() {
         if (answer.resultCode == RESULT_OK) afterBluetooth()
     }
 
+    /** Raison du refus du dernier fichier choisi comme modèle local. */
+    private var modelProblem by mutableStateOf<String?>(null)
+
+    private val pickModel = registerForActivityResult(OpenLocalFile()) { uri ->
+        if (uri != null) lifecycleScope.launch { modelProblem = controller.chooseModel(uri) }
+    }
+
+    /** Sélecteur limité aux fichiers présents sur le téléphone. */
+    private class OpenLocalFile : ActivityResultContracts.OpenDocument() {
+        override fun createIntent(context: Context, input: Array<String>) =
+            super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -67,7 +83,11 @@ class MainActivity : ComponentActivity() {
                     val settings by controller.store.settings.collectAsStateWithLifecycle()
                     val link by controller.link.state.collectAsStateWithLifecycle()
                     val card by controller.cardSettings.collectAsStateWithLifecycle()
-                    SettingsScreen(settings, link, card, settingsActions, onBack = { settingsOpen = false })
+                    val modelPresent by controller.modelPresent.collectAsStateWithLifecycle()
+                    SettingsScreen(
+                        settings, link, card, settingsActions, onBack = { settingsOpen = false; modelProblem = null },
+                        modelPresent, modelProblem,
+                    )
                 } else {
                     val newVersion by controller.update.version.collectAsStateWithLifecycle()
                     MainScreen(
@@ -94,6 +114,9 @@ class MainActivity : ComponentActivity() {
         SettingsActions(
             saveKey = controller::saveKey,
             deleteKey = { controller.store.setApiKey(null) },
+            setMode = controller::setMode,
+            chooseModel = { modelProblem = null; runCatching { pickModel.launch(arrayOf("*/*")) } },
+            forgetModel = controller::forgetModel,
             setModel = controller.store::setModel,
             setFrench = controller.store::setFrench,
             pair = controller.link::pair,

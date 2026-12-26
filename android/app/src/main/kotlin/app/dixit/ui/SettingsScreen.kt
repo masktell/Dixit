@@ -33,16 +33,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.dixit.AppSettings
 import app.dixit.PairingResult
+import app.dixit.SpeechMode
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.keyboard.Keyboards
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
+import app.dixit.core.speech.localWaitSeconds
+import app.dixit.whisper.WhisperEngine
 
 /** Ce que les paramètres peuvent changer. */
 class SettingsActions(
     val saveKey: suspend (String) -> SpeechProblem?,
     val deleteKey: () -> Unit,
+    val setMode: (SpeechMode) -> Unit,
+    /** Ouvre le sélecteur de fichiers pour le modèle local. */
+    val chooseModel: () -> Unit,
+    val forgetModel: () -> Unit,
     val setModel: (SpeechModel) -> Unit,
     val setFrench: (Boolean) -> Unit,
     val pair: suspend () -> PairingResult,
@@ -55,15 +62,28 @@ class SettingsActions(
 )
 
 private enum class Page(val title: String) {
-    HOME("Paramètres"), KEY("Clé ElevenLabs"), MODEL("Modèle de transcription"), CARD("Carte Dixit"), KEYBOARD("Clavier de l'ordinateur"),
+    HOME("Paramètres"), KEY("Clé ElevenLabs"), MODEL("Modèle de transcription"), LOCAL_MODEL("Modèle local"),
+    CARD("Carte Dixit"), KEYBOARD("Clavier de l'ordinateur"), CREDITS("Crédits"),
 }
 
 private const val GUIDE_ADDRESS = "https://masktell.github.io/Dixit/"
 
-/** [card] : réglages lus sur la carte, null hors connexion. */
+/**
+ * [card] : réglages lus sur la carte, null hors connexion. [modelPresent] : le fichier du modèle local est lisible.
+ * [modelProblem] : raison du refus du dernier fichier choisi. [localSupported] : le téléphone peut transcrire lui-même.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(settings: AppSettings, link: LinkState, card: CardSettings?, actions: SettingsActions, onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: AppSettings,
+    link: LinkState,
+    card: CardSettings?,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+    modelPresent: Boolean = true,
+    modelProblem: String? = null,
+    localSupported: Boolean = WhisperEngine.supported(),
+) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val back = { if (page == Page.HOME) onBack() else page = Page.HOME }
     BackHandler { back() }
@@ -85,9 +105,11 @@ fun SettingsScreen(settings: AppSettings, link: LinkState, card: CardSettings?, 
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 when (page) {
-                    Page.HOME -> Home(settings, link, card, actions) { page = it }
+                    Page.HOME -> Home(settings, link, card, actions, modelPresent, localSupported) { page = it }
                     Page.KEY -> KeyPage(settings.apiKey != null, actions)
                     Page.MODEL -> ModelPage(settings, actions.setModel)
+                    Page.LOCAL_MODEL -> LocalModelPage(settings.localModel, modelPresent, modelProblem, actions)
+                    Page.CREDITS -> CreditsPage()
                     Page.CARD -> CardPage(link, settings.cardAddress != null, actions)
                     Page.KEYBOARD -> KeyboardPage(card, actions)
                 }
@@ -97,21 +119,42 @@ fun SettingsScreen(settings: AppSettings, link: LinkState, card: CardSettings?, 
 }
 
 @Composable
-private fun Home(settings: AppSettings, link: LinkState, card: CardSettings?, actions: SettingsActions, open: (Page) -> Unit) {
-    val hasKey = settings.apiKey != null
+private fun Home(
+    settings: AppSettings,
+    link: LinkState,
+    card: CardSettings?,
+    actions: SettingsActions,
+    modelPresent: Boolean,
+    localSupported: Boolean,
+    open: (Page) -> Unit,
+) {
+    var warning by remember { mutableStateOf(false) }
+    val local = settings.mode == SpeechMode.LOCAL
+    val hasSpeech = settings.missingSpeech(modelPresent) == null
     val hasCard = settings.cardAddress != null && link != LinkState.NOT_PAIRED && link != LinkState.PAIRING_REFUSED
     val steps = listOf(
-        Step("Ajouter la clé ElevenLabs", "Elle transforme ta voix en texte", hasKey, Page.KEY),
+        if (local) Step("Choisir le modèle local", "Il transforme ta voix en texte", hasSpeech, Page.LOCAL_MODEL)
+        else Step("Ajouter la clé ElevenLabs", "Elle transforme ta voix en texte", hasSpeech, Page.KEY),
         Step("Associer la carte", "Elle écrit le texte sur l'ordinateur", hasCard, Page.CARD),
         Step("Vérifier le clavier", "Une phrase d'essai suffit", settings.keyboardChecked, Page.KEYBOARD),
     )
     if (steps.all { it.done }) Status(link) { open(Page.CARD) } else Setup(steps, open)
 
     Group("Dictée") {
-        Entry(DixitIcons.Key, "Clé ElevenLabs", if (hasKey) "Enregistrée" else "À ajouter", warning = !hasKey) { open(Page.KEY) }
-        Entry(DixitIcons.Microphone, "Modèle de transcription", listOfNotNull(settings.model.name, settings.catalog.priceLabel(settings.model)).joinToString(" · ")) { open(Page.MODEL) }
+        ChoiceEntry("En ligne", "Ta voix est envoyée à ElevenLabs", !local) { if (local) actions.setMode(SpeechMode.ONLINE) }
+        ChoiceEntry(
+            "Local", if (localSupported) "Ta voix reste sur le téléphone" else "Ce téléphone n'est pas assez récent pour le mode local.",
+            local, enabled = localSupported,
+        ) { if (!local) warning = true }
+        if (local) Entry(
+            DixitIcons.Phone, "Modèle local",
+            settings.localModel?.let { if (modelPresent) "Whisper large v3 · ${it.size}" else "Fichier introuvable" } ?: "À choisir", warning = !hasSpeech,
+        ) { open(Page.LOCAL_MODEL) }
+        else Entry(DixitIcons.Key, "Clé ElevenLabs", if (hasSpeech) "Enregistrée" else "À ajouter", warning = !hasSpeech) { open(Page.KEY) }
+        if (!local) Entry(DixitIcons.Microphone, "Modèle de transcription", listOfNotNull(settings.model.name, settings.catalog.priceLabel(settings.model)).joinToString(" · ")) { open(Page.MODEL) }
         SwitchEntry(
-            DixitIcons.Language, "Toujours en français", if (settings.french) "Meilleur résultat si tu ne dictes qu'en français" else "La langue est reconnue automatiquement",
+            DixitIcons.Language, "Toujours en français", if (settings.french) "Meilleur résultat si tu ne dictes qu'en français" else if (local) "La langue est reconnue, mais l'attente est plus longue"
+            else "La langue est reconnue automatiquement",
             settings.french, actions.setFrench,
         )
     }
@@ -127,8 +170,15 @@ private fun Home(settings: AppSettings, link: LinkState, card: CardSettings?, ac
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     Group("Aide") {
         Entry(DixitIcons.Help, "Mode d'emploi", "Installation, voyant de la carte, problèmes courants", DixitIcons.Open) { runCatching { site.openUri(GUIDE_ADDRESS) }; Unit }
+        Entry(DixitIcons.Heart, "Crédits", "Soutenir le projet, outils utilisés") { open(Page.CREDITS) }
     }
     Text("Dixit $version", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+
+    if (warning) Confirm(
+        "Passer en mode local ?",
+        "La transcription se fera sur ton téléphone. Selon sa puissance, le texte peut mettre jusqu'à ${localWaitSeconds(settings.french)} secondes à s'écrire.",
+        "Passer en local", onConfirm = { actions.setMode(SpeechMode.LOCAL) }, onClose = { warning = false }, danger = false,
+    )
 }
 
 private class Step(val title: String, val detail: String, val done: Boolean, val page: Page)

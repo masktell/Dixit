@@ -1,10 +1,13 @@
 package app.dixit.ui
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -19,7 +22,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import app.dixit.AppSettings
+import app.dixit.LocalModel
 import app.dixit.PairingResult
+import app.dixit.SpeechMode
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.speech.SpeechModel
@@ -38,6 +43,10 @@ class SettingsScreenTest {
     private var link by mutableStateOf(LinkState.NOT_PAIRED)
     private var card by mutableStateOf<CardSettings?>(null)
     private var answer: SpeechProblem? = null
+    private var localSupported by mutableStateOf(true)
+    private var modelPresent by mutableStateOf(true)
+    private var modelProblem by mutableStateOf<String?>(null)
+    private val model = LocalModel("content://x", "ggml-large-v3-turbo-q8_0.bin", 874_188_075)
     private val calls = mutableListOf<String>()
 
     private fun show(first: AppSettings, linkState: LinkState = LinkState.CONNECTED, onCard: CardSettings? = CardSettings()) {
@@ -45,6 +54,9 @@ class SettingsScreenTest {
         val actions = SettingsActions(
             saveKey = { calls += "save $it"; answer.also { problem -> if (problem == null) settings = settings.copy(apiKey = "x") } },
             deleteKey = { calls += "delete"; settings = settings.copy(apiKey = null) },
+            setMode = { calls += it.name; settings = settings.copy(mode = it) },
+            chooseModel = { calls += "choose" },
+            forgetModel = { settings = settings.copy(localModel = null) },
             setModel = { settings = settings.copy(model = it) },
             setFrench = { settings = settings.copy(french = it) },
             pair = { PairingResult.PAIRED },
@@ -54,9 +66,17 @@ class SettingsScreenTest {
             confirmKeyboard = { settings = settings.copy(keyboardChecked = true) },
             withBluetooth = { it() },
         )
-        rule.setContent { DixitTheme { SettingsScreen(settings, link, card, actions, onBack = { calls += "back" }) } }
+        val browser = object : UriHandler { override fun openUri(uri: String) { calls += uri } }
+        rule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides browser) {
+                DixitTheme {
+                    SettingsScreen(settings, link, card, actions, onBack = { calls += "back" }, modelPresent, modelProblem, localSupported)
+                }
+            }
+        }
     }
 
+    private fun absent(text: String) = rule.onNodeWithText(text).assertDoesNotExist()
     private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
     private fun seen(text: String) = rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     private fun back() = rule.onNodeWithContentDescription("Retour").performClick()
@@ -114,6 +134,79 @@ class SettingsScreenTest {
         assertEquals(listOf("back"), calls)
     }
 
+    @Test fun chaque_mode_montre_ses_reglages_et_garde_ceux_de_l_autre() {
+        show(ready.copy(localModel = model))
+        seen("Clé ElevenLabs"); seen("Modèle de transcription"); absent("Modèle local")
+        tap("Local")
+        rule.onNodeWithText("Passer en local").performClick()
+        seen("Modèle local"); seen("Toujours en français"); absent("Clé ElevenLabs"); absent("Modèle de transcription")
+        tap("En ligne")
+        seen("Clé ElevenLabs"); seen("Enregistrée"); absent("Modèle local")
+        assertEquals(listOf("LOCAL", "ONLINE"), calls)
+    }
+
+    @Test fun alerte_a_chaque_passage_en_local() {
+        show(ready.copy(localModel = model))
+        val title = "Passer en mode local ?"
+        repeat(2) {
+            tap("Local")
+            rule.onNodeWithText(title).assertIsDisplayed()
+            rule.onNodeWithText("jusqu'à 40 secondes", substring = true).assertIsDisplayed()
+            rule.onNodeWithText("Annuler").performClick()
+            absent(title)
+            assertEquals(SpeechMode.ONLINE, settings.mode)
+        }
+        repeat(2) {
+            tap("Local")
+            rule.onNodeWithText("Passer en local").performClick()
+            absent(title)
+            tap("Local")          // déjà en local
+            absent(title)
+            tap("En ligne")
+            absent(title)
+        }
+        assertEquals(listOf("LOCAL", "ONLINE", "LOCAL", "ONLINE"), calls)
+        tap("Toujours en français")
+        tap("Local")
+        rule.onNodeWithText("jusqu'à 60 secondes", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun modele_local_a_choisir_refuse_puis_oublie() {
+        show(AppSettings(mode = SpeechMode.LOCAL, cardAddress = "x"))
+        seen("1 sur 3")
+        tap("Choisir le modèle local")
+        tap("Ouvrir la page de téléchargement")
+        tap("Choisir le fichier")
+        modelProblem = "Ce fichier n'est pas Whisper large v3"
+        seen("Ce fichier n'est pas Whisper large v3")
+        rule.runOnIdle { modelProblem = null; settings = settings.copy(localModel = model) }
+        seen("ggml-large-v3-turbo-q8_0.bin"); seen("874 Mo")
+        rule.runOnIdle { modelPresent = false }
+        seen("Fichier introuvable")
+        rule.runOnIdle { modelPresent = true }
+        tap("Oublier ce modèle")
+        rule.onNodeWithText("Oublier").performClick()
+        assertEquals(null, settings.localModel)
+        assertEquals(listOf("https://huggingface.co/ggerganov/whisper.cpp/tree/main", "choose"), calls)
+    }
+
+    @Test fun telephone_trop_ancien_pour_le_mode_local() {
+        localSupported = false
+        show(ready)
+        seen("Ce téléphone n'est pas assez récent pour le mode local.")
+        tap("Local")
+        absent("Passer en mode local ?")
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test fun credits_menent_a_github_et_a_buy_me_a_coffee() {
+        show(ready)
+        tap("Crédits")
+        tap("github.com/masktell")
+        tap("M'offrir un café avec Buy Me a Coffee")
+        assertEquals(listOf("https://github.com/masktell", "https://buymeacoffee.com/masktell"), calls)
+    }
+
     @Test fun clavier_vitesse_et_aide_si_la_phrase_est_fausse() {
         show(ready, onCard = CardSettings(delayMs = 37))
         tap("Clavier de l'ordinateur")
@@ -147,6 +240,14 @@ class SettingsScreenTest {
         rule.waitForIdle()
         File(folder, "p8.png").outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         rule.onNodeWithText("Annuler").performClick(); back()
+        rule.runOnIdle { settings = ready.copy(mode = SpeechMode.LOCAL, localModel = model) }
+        save("p9"); tap("Modèle local"); save("p10")
+        rule.runOnIdle { settings = settings.copy(localModel = null) }
+        save("p11"); back(); tap("Crédits"); save("p12"); back()
+        rule.runOnIdle { settings = ready }
+        tap("Local"); rule.waitForIdle()
+        File(folder, "p13.png").outputStream().use { rule.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        rule.onNodeWithText("Annuler").performClick()
         rule.runOnIdle { settings = ready.copy(apiKey = null) }
         tap("Ajouter la clé ElevenLabs")
         save("p3")
