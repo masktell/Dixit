@@ -16,6 +16,9 @@ data class SpeechModel(val id: String, val live: Boolean) {
         val V2 = SpeechModel("scribe_v2", false)
         val V1_EXPERIMENTAL = SpeechModel("scribe_v1_experimental", false)
         val V1 = SpeechModel("scribe_v1", false)
+
+        /** Modèle du téléphone, jamais proposé par ElevenLabs. */
+        val LOCAL = SpeechModel("whisper_large_v3", false)
     }
 }
 

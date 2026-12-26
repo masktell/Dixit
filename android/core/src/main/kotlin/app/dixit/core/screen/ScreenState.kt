@@ -64,6 +64,7 @@ fun phrase(problem: SpeechProblem) = when (problem) {
     SpeechProblem.KEY_REFUSED -> "Clé ElevenLabs refusée"
     SpeechProblem.NO_CREDIT -> "Crédit ElevenLabs épuisé"
     SpeechProblem.NOT_RESPONDING -> "ElevenLabs ne répond pas"
+    SpeechProblem.LOCAL_FAILED -> "Le modèle local ne fonctionne pas"
 }
 
 private fun phrase(problem: CardProblem) = when (problem) {

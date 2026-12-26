@@ -1,8 +1,13 @@
 package app.dixit.core.dictation
 
 import app.dixit.core.card.TextPrep
+import app.dixit.core.speech.Sound
+import app.dixit.core.speech.Sound.MIN_VOICE_BYTES
+import app.dixit.core.speech.Sound.VOICE_LEVEL
+import app.dixit.core.speech.Sound.level
 import app.dixit.core.speech.SpeechConfig
 import app.dixit.core.speech.SpeechEvent
+import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
 import app.dixit.core.speech.SpeechSession
 import app.dixit.core.speech.Transcriber
@@ -18,8 +23,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
-import kotlin.math.log10
-import kotlin.math.sqrt
 
 sealed interface DictationProblem {
     data class Speech(val problem: SpeechProblem) : DictationProblem
@@ -159,6 +162,8 @@ class Dictation(
 
     private suspend fun transcribe(take: Take) = coroutineScope {
         val config = config()
+        val local = config.model == SpeechModel.LOCAL
+        val finishMs = if (local) LOCAL_MS else if (config.model.live) FINISH_MS else RECORDING_MS
         val session = transcriber.open(config)
         val signals = Channel<Signal>(Channel.UNLIMITED)
         val reader = launch {
@@ -167,15 +172,15 @@ class Dictation(
         }
         var sender: Job? = null
         try {
-            val problem = follow(take, signals, if (config.model.live) FINISH_MS else RECORDING_MS) {
+            val problem = follow(take, signals, finishMs, if (local) 0 else SETTLE_MS) {
                 sender = launch {
-                    sendSound(take, session, config.model.live)
+                    if (local) sendPieces(take, session) else sendSound(take, session, config.model.live)
                     signals.send(Signal.SoundSent)
                 }
             }
             if (problem != null) {
                 stopRecording(take)
-                fail(DictationProblem.Speech(problem), take.partial)
+                fail(DictationProblem.Speech(if (local) SpeechProblem.LOCAL_FAILED else problem), take.partial)
             }
         } finally {
             take.ageing?.cancel()
@@ -185,15 +190,18 @@ class Dictation(
         }
     }
 
-    /** Suit une session jusqu'à sa fin. Renvoie ce qui l'a interrompue, ou null. */
-    private suspend fun follow(take: Take, signals: Channel<Signal>, finishMs: Long, onReady: () -> Unit): SpeechProblem? {
+    /**
+     * Suit une session jusqu'à sa fin. Renvoie ce qui l'a interrompue, ou null.
+     * [finishMs] : attente de chaque réponse après la fin du son. [settleMs] : attente d'un autre texte après la dernière.
+     */
+    private suspend fun follow(take: Take, signals: Channel<Signal>, finishMs: Long, settleMs: Long, onReady: () -> Unit): SpeechProblem? {
         var ready = false
         var soundSent = false
         var settling = false  // un texte définitif est arrivé après la fin du son
         while (true) {
             val limit = when {
                 !ready -> CONNECT_MS
-                settling -> SETTLE_MS
+                settling -> settleMs
                 soundSent -> finishMs
                 else -> Long.MAX_VALUE
             }
@@ -311,6 +319,24 @@ class Dictation(
         session.send(buffer.toByteArray(), commit = true)
     }
 
+    /**
+     * Envoie le son au modèle du téléphone, en morceaux de moins de trente secondes coupés dans un silence.
+     * Plus un morceau est long, plus un court silence suffit.
+     */
+    private suspend fun sendPieces(take: Take, session: SpeechSession) {
+        var length = 0
+        var silence = 0
+        for (block in take.sound) {
+            length += block.size
+            silence = if (level(block) < VOICE_LEVEL) silence + block.size else 0
+            val commit = length >= PIECE_BYTES - block.size || pauses.any { (from, pause) -> length >= from && silence >= pause }
+            if (commit) { take.requests++; length = 0; silence = 0 }
+            session.send(block, commit)
+        }
+        take.requests++
+        session.send(ByteArray(0), commit = true)
+    }
+
     private fun atSentenceEnd(take: Take) =
         if (take.partial.isBlank()) take.early.isNotEmpty() else sentenceEnd.containsMatchIn(take.partial)
 
@@ -346,30 +372,23 @@ class Dictation(
         return after.drop(repeated).joinToString(" ")
     }
 
-    private fun level(pcm: ByteArray): Float {
-        var sum = 0.0
-        for (i in 0 until pcm.size - 1 step 2) {
-            val sample = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)) / 32768.0
-            sum += sample * sample
-        }
-        val decibels = 20 * log10(sqrt(sum / (pcm.size / 2).coerceAtLeast(1)) + 1e-6)
-        return ((decibels + 50) / 40).toFloat().coerceIn(0f, 1f)
-    }
-
     private companion object {
         const val MIN_HOLD_MS = 300L
         const val HINT_MS = 2_000L
         const val CONNECT_MS = 10_000L
         const val FINISH_MS = 5_000L
         const val RECORDING_MS = 60_000L
+        /** Chargement du modèle, puis quatre fois la durée du plus long morceau : ne sert qu'en cas de blocage. */
+        const val LOCAL_MS = 180_000L
         const val SETTLE_MS = 1_500L
         const val MIN_CHUNK = 3_200
         const val MAX_CHUNK = 32_000
-        const val VOICE_LEVEL = 0.3f
-        const val MIN_VOICE_BYTES = 9_600  // 0,3 seconde
         const val LONG_BYTES = 640_000     // 20 secondes
         const val PAUSE_BYTES = 32_000     // 1 seconde
         const val STABLE_MS = 1_500L
+        const val PIECE_BYTES = 29 * Sound.BYTES_PER_SECOND
+        /** Longueur du morceau à partir de laquelle un silence suffit, et ce silence, en octets. */
+        val pauses = listOf(12 to 0.6, 20 to 0.3, 25 to 0.1).map { (from, pause) -> from * Sound.BYTES_PER_SECOND to (pause * Sound.BYTES_PER_SECOND).toInt() }
         val blanks = Regex("\\s+")
         val sentenceEnd = Regex("(?<!\\.)[.!?]\\s*$")  // sauf « ... », une hésitation
         val followedSentence = Regex("(?<!\\.)[.!?](?= \\S)")

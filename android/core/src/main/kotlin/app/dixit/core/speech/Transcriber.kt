@@ -7,7 +7,7 @@ data class SpeechConfig(val apiKey: String, val model: SpeechModel, val french: 
     override fun toString() = "SpeechConfig(model=$model, french=$french)"
 }
 
-enum class SpeechProblem { NO_INTERNET, KEY_REFUSED, NO_CREDIT, NOT_RESPONDING }
+enum class SpeechProblem { NO_INTERNET, KEY_REFUSED, NO_CREDIT, NOT_RESPONDING, LOCAL_FAILED }
 
 sealed interface SpeechEvent {
     /** La session accepte le son. */
