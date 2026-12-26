@@ -20,4 +20,5 @@ add_subdirectory(${ROOT}/third_party/whisper.cpp whisper EXCLUDE_FROM_ALL)
 add_library(dixit_whisper SHARED whisper_jni.cpp)
 target_link_libraries(dixit_whisper PRIVATE whisper)
 target_compile_options(dixit_whisper PRIVATE -O3 -fvisibility=hidden)
-target_link_options(dixit_whisper PRIVATE -Wl,--exclude-libs,ALL -Wl,--gc-sections)
+# Sans informations de débogage : elles contiennent les dossiers de l'ordinateur.
+target_link_options(dixit_whisper PRIVATE -Wl,-s -Wl,--exclude-libs,ALL -Wl,--gc-sections)

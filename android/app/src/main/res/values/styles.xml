@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ready">#1565C0</color>
     <style name="Theme.Dixit" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#5F6368</item>
     </style>
