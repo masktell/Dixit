@@ -10,6 +10,7 @@ const char PLAIN_TEXT[] = "14b90003-571d-4194-90c6-4b40536dadf3";
 const char SETTINGS[] = "14b90004-571d-4194-90c6-4b40536dadf3";
 const char COMMAND[] = "14b90005-571d-4194-90c6-4b40536dadf3";
 const char STATE[] = "14b90006-571d-4194-90c6-4b40536dadf3";
+const char POINTER[] = "14b90007-571d-4194-90c6-4b40536dadf3";
 
 constexpr uint16_t MTU = 247;
 constexpr uint32_t PAIRING_MS = 60000;
@@ -57,7 +58,8 @@ void Bluetooth::begin(BluetoothHandler& handler) {
   settings_ = service->createCharacteristic(SETTINGS, READ | WRITE);
   command_ = service->createCharacteristic(COMMAND, WRITE);
   status_ = service->createCharacteristic(STATE, READ | NIMBLE_PROPERTY::NOTIFY);
-  for (NimBLECharacteristic* c : {numbered_, plain_, settings_, command_, status_}) c->setCallbacks(this);
+  pointer_ = service->createCharacteristic(POINTER, WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  for (NimBLECharacteristic* c : {numbered_, plain_, settings_, command_, status_, pointer_}) c->setCallbacks(this);
   server_->start();
 
   NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
@@ -113,6 +115,7 @@ void Bluetooth::onConnect(NimBLEServer*, NimBLEConnInfo& info) {
 void Bluetooth::onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) {
   authorized_ = false;
   connection_ = NO_CONNECTION;
+  handler_->onDisconnected();
 }
 
 void Bluetooth::onAuthenticationComplete(NimBLEConnInfo& info) {
@@ -141,7 +144,9 @@ void Bluetooth::onRead(NimBLECharacteristic* characteristic, NimBLEConnInfo& inf
 void Bluetooth::onWrite(NimBLECharacteristic* characteristic, NimBLEConnInfo& info) {
   if (!isAuthorized(info)) return;
   const NimBLEAttValue value = characteristic->getValue();
-  if (characteristic == numbered_) {
+  if (characteristic == pointer_) {
+    handler_->onPointer(value.data(), value.size());
+  } else if (characteristic == numbered_) {
     handler_->onNumberedText(value.data(), value.size());
   } else if (characteristic == plain_) {
     handler_->onPlainText(value.data(), value.size());

@@ -12,6 +12,8 @@ class BluetoothHandler {
   virtual void onNumberedText(const uint8_t* data, size_t length) = 0;
   virtual void onPlainText(const uint8_t* data, size_t length) = 0;
   virtual void onCommand(uint8_t command) = 0;
+  virtual void onPointer(const uint8_t* data, size_t length) = 0;
+  virtual void onDisconnected() = 0;
   virtual void onSettings(const dixit::Settings& settings) = 0;
   virtual dixit::Settings currentSettings() = 0;
   virtual dixit::Status currentStatus() = 0;
@@ -48,6 +50,7 @@ class Bluetooth : private NimBLEServerCallbacks, private NimBLECharacteristicCal
   NimBLECharacteristic* settings_ = nullptr;
   NimBLECharacteristic* command_ = nullptr;
   NimBLECharacteristic* status_ = nullptr;
+  NimBLECharacteristic* pointer_ = nullptr;
   volatile bool authorized_ = false;
   volatile uint16_t connection_ = NO_CONNECTION;
   volatile uint32_t connectedAt_ = 0;

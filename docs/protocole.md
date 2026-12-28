@@ -20,6 +20,7 @@ Entiers en petit-boutiste. Toutes exigent une liaison chiffrée.
 | `14b90004` | Réglages | lecture, écriture |
 | `14b90005` | Commande | écriture |
 | `14b90006` | État | lecture, notification |
+| `14b90007` | Pointeur | écriture, avec ou sans réponse |
 
 La fin de chaque UUID est `-571d-4194-90c6-4b40536dadf3`.
 
@@ -80,6 +81,27 @@ Départ : `01 01 01 1E`. Une valeur invalide est ignorée : relire la caractéri
 
 Un octet : `01` tape la phrase de test, `02` abandonne le texte en attente.
 
+### Pointeur
+
+Souris et touches maintenues. Une carte sans cette caractéristique ne connaît ni la souris ni les touches décrites plus bas.
+
+| Octets | Mouvement |
+|---|---|
+| 0 | `01` |
+| 1 à 2, 3 à 4 | déplacement vers la droite, vers le bas (signés) |
+| 5, 6 | défilement vers le haut, vers la droite (signés) |
+
+| Octets | Maintien |
+|---|---|
+| 0 | `02` |
+| 1 | boutons enfoncés : gauche 1, droit 2, milieu 4, précédent 8, suivant 16 |
+| 2 | modificateurs enfoncés |
+
+- Un maintien décrit l'état complet : `02 00 00` relâche tout.
+- Sans nouveau maintien pendant 2 secondes, la carte relâche tout : le répéter toutes les 500 ms tant que quelque chose est enfoncé. Elle relâche aussi tout à la déconnexion et quand le port USB se met en veille.
+- Les modificateurs maintenus sont levés pendant la frappe d'un texte, puis remis.
+- Un message invalide est ignoré.
+
 ## Reprendre après une coupure
 
 1. Se reconnecter et lire l'état.
@@ -93,3 +115,18 @@ Un message reçu mais jamais confirmé comme tapé, alors que la carte est prêt
 - Une lettre et son accent combinant doivent être dans le même message. Le plus simple est d'envoyer du texte normalisé en NFC.
 - `\n`, `\r` et `\r\n` tapent Entrée ; `\t` tape Tabulation. Les autres caractères de commande sont ignorés.
 - Un caractère absent du clavier est tapé par un code Alt sous Windows, sinon remplacé par le plus proche (É → E, œ → oe). Sans équivalent, il est ignoré et compté.
+
+### Touches et raccourcis
+
+Des caractères Unicode à usage privé, placés dans le texte, tapent des touches :
+
+| Caractère | Effet |
+|---|---|
+| U+100000 + modificateurs × 256 + touche | Tape cette touche (code USB HID) avec ces modificateurs. Touche 0 : les modificateurs seuls |
+| U+F0000 + modificateurs | Ajoute ces modificateurs au caractère suivant, dans le même message |
+
+Modificateurs : Ctrl 1, Maj 2, Alt 4, Windows 8, et les mêmes à droite × 16.
+
+- Ctrl+Alt+Suppr : U+10054C. Ctrl+C : U+F0001 puis `c`, quel que soit le clavier.
+- Ces touches s'ajoutent aux modificateurs maintenus par le pointeur.
+- Un caractère qui demande plusieurs touches n'accepte pas de modificateur : il est ignoré et compté.

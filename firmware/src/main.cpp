@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <keys.h>
+#include <pointer.h>
 #include <panel.h>
 #include <protocol.h>
 #include <settings.h>
@@ -41,6 +42,16 @@ class Card : public BluetoothHandler {
     statusRequested_ = true;
   }
 
+  void onPointer(const uint8_t* data, size_t length) override {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pointer_.receive(data, length, millis());
+  }
+
+  void onDisconnected() override {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pointer_.release();
+  }
+
   void onSettings(const dixit::Settings& settings) override {
     std::lock_guard<std::mutex> lock(mutex_);
     settings_ = settings;
@@ -78,11 +89,22 @@ class Card : public BluetoothHandler {
   void setComputerAvailable(bool available) {
     std::lock_guard<std::mutex> lock(mutex_);
     receiver_.setComputerAvailable(available);
+    if (!available) pointer_.release();
   }
 
   bool next(uint32_t& character) {
     std::lock_guard<std::mutex> lock(mutex_);
     return receiver_.next(character);
+  }
+
+  bool nextMouse(dixit::MouseReport& report) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return pointer_.next(report, millis());
+  }
+
+  uint8_t heldModifiers() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return pointer_.heldModifiers(millis());
   }
 
   void countIgnored() {
@@ -104,6 +126,7 @@ class Card : public BluetoothHandler {
  private:
   std::mutex mutex_;
   dixit::Receiver receiver_;
+  dixit::Pointer pointer_;
   dixit::Settings settings_;
   dixit::Status sent_{};
   bool statusRequested_ = false;
@@ -111,13 +134,24 @@ class Card : public BluetoothHandler {
   Preferences preferences_;
 };
 
+void moveMouse();
+
 Card card;
-Keyboard keyboard;
+Keyboard keyboard(moveMouse);
 Bluetooth bluetooth;
 dixit::Button button;
 dixit::KeyReader reader;
 bool erased = false;
 uint32_t erasedAt = 0;
+
+void moveMouse() {
+  static dixit::MouseReport report;
+  static bool waiting = false;  // pas encore pris par l'ordinateur
+  while (keyboard.available() && (waiting || card.nextMouse(report))) {
+    waiting = !keyboard.sendMouse(report);
+    if (waiting) return;
+  }
+}
 
 void updatePanel() {
   const uint32_t now = millis();
@@ -169,16 +203,20 @@ void loop() {
     dixit::Sequence sequence;
     const dixit::KeyReader::Result key = reader.read(character, settings.layout, settings.system, sequence);
     if (key.outcome == dixit::Outcome::Unsupported) card.countIgnored();
-    if (!keyboard.type(sequence, settings.delayMs)) card.setComputerAvailable(false);
+    if (!keyboard.type(sequence, settings.delayMs, card.heldModifiers(), key.additive)) card.setComputerAvailable(false);
     card.saveSettings();
     updatePanel();
     updateLink();
   }
   reader.reset();  // file vide ou vidée
-  if (keyboard.available() && keyboard.releaseKeys()) keyboard.restoreLocks();
+  moveMouse();
+  if (keyboard.available()) {
+    keyboard.restoreLocks();
+    keyboard.rest(card.heldModifiers());
+  }
 
   card.saveSettings();
   updatePanel();
   updateLink();
-  delay(5);
+  delay(1);
 }
