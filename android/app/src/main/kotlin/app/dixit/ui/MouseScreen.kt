@@ -109,8 +109,8 @@ fun MouseScreen(state: ControlState, air: Boolean, airAvailable: Boolean, common
             PhoneKeyboard(actions) { typing = false }
         }
         Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(8.dp)) {
-            Pad(flying, !typing, actions, Modifier.weight(1f).fillMaxHeight())
             Strip(actions, Modifier.width(64.dp).fillMaxHeight())
+            Pad(flying, !typing, actions, Modifier.weight(1f).fillMaxHeight())
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             KeyboardButton(typing) { typing = !typing }

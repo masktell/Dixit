@@ -97,11 +97,11 @@ Un seul écran, ouvert par l'icône souris en bas de l'écran principal. Elle es
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
 │              ⚙  │     │ ←  Pavé | Air ⚡ │     │ ←  Pavé | Air ⚡ │
 │                 │     │ Ctrl Alt Maj Win│     │ Ctrl Alt Maj Win│
-│     pétrel      │     │ ┌──────────┐ ┌─┐│     │ Éch Tab ← ↑ ↓ … │
-│                 │     │ │     ┊    │ │ ││     │ ┌──────────┐ ┌─┐│
-│   Maintenir     │     │ │gauche┊dr.│ │↕││     │ │gauche┊dr.│ │↕││
-│   pour parler   │     │ │     ┊    │ │ ││     │ └──────────┘ └─┘│
-│                 │     │ └──────────┘ └─┘│     │ ⌨    🎤 Parler  │
+│     pétrel      │     │ ┌─┐ ┌──────────┐│     │ Éch Tab ← ↑ ↓ … │
+│                 │     │ │ │ │     ┊    ││     │ ┌─┐ ┌──────────┐│
+│   Maintenir     │     │ │↕│ │gauche┊dr.││     │ │↕│ │gauche┊dr.││
+│   pour parler   │     │ │ │ │     ┊    ││     │ └─┘ └──────────┘│
+│                 │     │ └─┘ └──────────┘│     │ ⌨    🎤 Parler  │
 │    🖱      ↵    │     │ ⌨    🎤 Parler  │     │   clavier du    │
 └─────────────────┘     └─────────────────┘     │   téléphone     │
                                                 └─────────────────┘
@@ -144,7 +144,7 @@ L'application retient le dernier mode choisi. **Air** est masqué si le téléph
 | Clic droit | Toucher à droite des pointillés | Pareil |
 | Double clic | Toucher deux fois | Pareil |
 | Glisser-déposer | À gauche, toucher puis glisser aussitôt | À gauche, toucher puis tenir |
-| Défiler | Roulette, à droite | Pareil |
+| Défiler | Roulette, à gauche du pavé | Pareil |
 | Défiler horizontalement | Maj avec la roulette | Pareil |
 | Clic du milieu | Toucher la roulette | Pareil |
 
