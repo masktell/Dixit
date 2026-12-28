@@ -14,7 +14,7 @@
 
 Dixit transforme ton téléphone Android en micro pour **écrire à la voix sur n'importe quel ordinateur**. Tu maintiens l'écran, tu parles, et tes phrases s'écrivent là où se trouve le curseur : un mail, un document, une page web…
 
-**Il n'y a rien à installer sur l'ordinateur.** Une petite carte électronique, grande comme un timbre, se branche en USB. L'ordinateur la prend pour un clavier ordinaire, et c'est elle qui tape le texte.
+**Il n'y a rien à installer sur l'ordinateur.** Une petite carte électronique, grande comme un timbre, se branche en USB. L'ordinateur la prend pour un clavier et une souris ordinaires, et c'est elle qui tape le texte.
 
 ## Comment on s'en sert ?
 
@@ -30,6 +30,10 @@ Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente,
 ### Ce qu'il sait faire d'autre
 
 - 🛟 **Ne pas perdre ton texte en silence** : si une phrase déjà transcrite n'a pas pu s'écrire, elle s'affiche en orange avec « Écrire » et « Effacer ».
+- 🖱️ **Servir de souris** : l'écran devient un pavé tactile, ou le curseur suit le téléphone que tu bouges dans l'air. Clics, glisser-déposer, défilement, Ctrl+Alt+Suppr et autres raccourcis compris.
+- 🔡 **Servir de clavier** : ce que tu tapes sur le téléphone s'écrit aussitôt sur l'ordinateur, avec les flèches, Échap et F1 à F12.
+- 🎤 **Dicter sans changer d'écran** : la souris et le clavier ont chacun leur bouton pour parler.
+- 🤐 **Oublier les « euh »** : les hésitations ne s'écrivent pas.
 - ↵ **Passer à la ligne** sans toucher à l'ordinateur.
 - ⌨️ **S'adapter au clavier** : AZERTY français ou belge, QWERTY américain, américain international ou britannique.
 - 📴 **Se passer d'Internet** : en mode local, c'est ton téléphone qui transforme ta voix en texte. C'est plus lent, mais ta voix ne le quitte pas.
@@ -84,6 +88,7 @@ Il n'y a ni compte Dixit à créer, ni publicité.
 - **Dixit est gratuit, la transcription ne l'est pas toujours.** ElevenLabs facture environ 0,20 $ par heure de voix (prix relevé le 25/12/2026). Le mode local ne coûte rien.
 - **La carte tape là où se trouve le curseur.** Arrête de dicter avant de verrouiller l'ordinateur ou de changer de fenêtre, et ne touche pas au clavier pendant qu'elle écrit.
 - **Sous Windows, tous les caractères du français s'écrivent.** Sur les autres systèmes, É devient E et œ devient oe. Les claviers propres au Mac ne sont pas pris en charge.
+- **Une carte déjà installée** doit être [mise à jour](https://masktell.github.io/Dixit/#aide) une fois pour la souris et le clavier. La dictée marche sans.
 - **Il faut Internet** sur le téléphone, sauf en mode local. L'ordinateur, lui, n'en a pas besoin.
 - **Le mode local demande de la patience** : sur un Galaxy A52s, le texte arrive 15 à 40 secondes après la parole, et le téléphone chauffe un peu. Il faut un téléphone assez récent, avec 1 Go de mémoire libre.
 - **Ce projet est personnel** : il n'a aucun lien avec ElevenLabs ni avec Seeed Studio.

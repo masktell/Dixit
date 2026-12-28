@@ -6,7 +6,7 @@ Une carte Seeed Studio XIAO ESP32S3, son antenne et un câble USB-C de données.
 
 ## Utiliser
 
-1. Brancher la carte à l'ordinateur : il voit un clavier nommé « Dixit ».
+1. Brancher la carte à l'ordinateur : il voit un clavier et une souris nommés « Dixit ».
 2. Appuyer brièvement sur le bouton BOOT : le voyant clignote vite pendant 60 secondes.
 3. Appairer le téléphone. Le voyant devient fixe.
 4. Placer le curseur là où le texte doit s'écrire.
@@ -25,6 +25,12 @@ Arrêter la dictée avant de verrouiller l'ordinateur ou de le mettre en veille.
 Un seul téléphone se connecte à la fois : pour en ajouter un autre, couper d'abord le Bluetooth de celui qui est connecté.
 
 Pour effacer tous les téléphones autorisés, maintenir BOOT 10 secondes, puis oublier « Dixit » dans les réglages Bluetooth du téléphone.
+
+## Souris et touches
+
+La carte sert aussi de souris et tape les raccourcis, comme Ctrl+Alt+Suppr. Si le téléphone s'éloigne ou s'éteint pendant un clic maintenu, elle relâche tout en 2 secondes au plus.
+
+Une carte installée avec une version antérieure du programme ne connaît que la dictée : la mettre à jour, comme ci-dessous. Ses réglages et ses téléphones autorisés sont conservés.
 
 ## Si le texte est faux
 

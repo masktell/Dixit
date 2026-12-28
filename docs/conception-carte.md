@@ -12,12 +12,14 @@ Dixit comprend une application Android, qui transcrit la voix, et une carte XIAO
 - Fonctionner complètement sous Windows, accents et majuscules accentuées compris.
 - Ne pas perdre de texte et ne pas en taper deux fois lors d'une coupure Bluetooth.
 - N'accepter que les téléphones autorisés.
+- Servir aussi de souris, et taper touches et raccourcis.
+- Ne jamais laisser une touche ou un bouton enfoncé sur l'ordinateur.
 - Pouvoir servir à d'autres applications, grâce à un format de messages documenté.
 
 ## Hors périmètre
 
 - La transcription : la carte ne reçoit que du texte définitif.
-- Les raccourcis clavier (Ctrl, touche Windows…) : la carte ne tape que du texte, Entrée et Tabulation.
+- Volume, touches multimédias et manette de jeu.
 - Le choix de la fenêtre : le texte arrive là où se trouve le curseur.
 - Le Wi-Fi, qui reste éteint.
 - Les dispositions propres au Mac : à venir.
@@ -26,7 +28,7 @@ Dixit comprend une application Android, qui transcrit la voix, et une carte XIAO
 
 - Matériel : Seeed Studio XIAO ESP32S3, antenne fournie branchée, câble USB-C de données.
 - C++ avec Arduino, compilé et installé par PlatformIO.
-- L'ordinateur voit uniquement un clavier USB, nommé « Dixit » : ni clé USB, ni port série. Une variante de développement ajoute un port série pour le diagnostic.
+- L'ordinateur voit un seul appareil USB, clavier et souris, nommé « Dixit » : ni clé USB, ni port série. Une variante de développement ajoute un port série pour le diagnostic.
 - Le texte dicté n'est jamais enregistré dans la mémoire permanente ni écrit dans un journal.
 
 ## Fonctionnement
@@ -44,7 +46,9 @@ Bluetooth → vérification → file d'attente → conversion en touches → cla
 | `protocol` | Lire les messages, écarter les doublons | Non |
 | `layouts` | Tables caractère → touches, une par clavier | Non |
 | `converter` | Transformer le texte en suite de touches | Non |
-| `keyboard` | Envoyer les touches en USB, lire Verr. Maj. et Verr. Num. | Oui |
+| `keys` | Lire les touches et raccourcis codés dans le texte | Non |
+| `pointer` | Souris et maintiens : mouvements, ordre, relâchement de sécurité | Non |
+| `keyboard` | Envoyer les touches et la souris en USB, lire Verr. Maj. et Verr. Num. | Oui |
 | `bluetooth` | Connexion, appairage, réception, accusés | Oui |
 | `settings` | Lire et vérifier les réglages | Non |
 | `panel` | Interpréter le bouton, animer le voyant | Non |
@@ -102,6 +106,7 @@ Un service BLE propre à Dixit, à identifiants UUID fixes, inscrits dans `docs/
 | Texte simple | vers la carte | texte UTF-8 seul, sans protection contre les doublons |
 | Réglages | lecture et écriture | version (1), clavier (1), système (1), délai en ms (1) |
 | Commande | vers la carte | 1 = tester, 2 = vider la file |
+| Pointeur | vers la carte | mouvement ou maintien (ci-dessous) |
 | État | lecture et notification | version (1), état (1), session (4), dernier numéro reçu (4), dernier numéro tapé (4), place libre en octets (2), caractères ignorés (2) |
 
 - L'application tire une session au hasard à chaque dictée. Les numéros commencent à 1 et se suivent.
@@ -118,6 +123,42 @@ Un service BLE propre à Dixit, à identifiants UUID fixes, inscrits dans `docs/
 **Ordinateur en veille :** quand le port USB est suspendu, la carte vide sa file et refuse le texte, pour ne rien taper sur l'écran de verrouillage au réveil. Le verrouillage de la session et la veille moderne de Windows, qui peut laisser le port actif, sont invisibles pour un clavier : la carte y tape normalement.
 
 **File vidée** (veille ou commande) : le dernier numéro tapé reste en dessous du dernier reçu jusqu'à la frappe du message suivant. L'application vérifie donc cet écart avant d'envoyer la suite. La session continue au numéro suivant.
+
+### Touches dans le texte numéroté
+
+Les touches passent par la même file que le texte : elles gardent leur ordre et sont protégées contre les pertes et les doublons. Elles sont codées par des caractères Unicode à usage privé.
+
+| Caractère | Effet |
+|---|---|
+| U+100000 + modificateurs × 256 + touche | Tape cette touche (codes USB HID) avec ces modificateurs |
+| U+F0000 + modificateurs | Ajoute ces modificateurs au caractère suivant, cherché dans le clavier réglé |
+
+- Les modificateurs sont ceux du rapport clavier USB, un bit par touche. Une touche à 0 enfonce puis relâche les seuls modificateurs (menu Démarrer).
+- Un caractère qui demande une touche morte ou un code Alt n'accepte pas de modificateur : il est ignoré et compté.
+- L'application retire ces caractères de tout texte dicté.
+
+### Pointeur
+
+Nouvelle caractéristique `14b90007`, écriture avec ou sans réponse, liaison chiffrée exigée. Sa présence indique que la carte connaît la souris et les touches. Entiers signés, en petit-boutiste.
+
+| Octets | Contenu |
+|---|---|
+| 0 | 1 = mouvement |
+| 1 à 2, 3 à 4 | déplacement horizontal, vertical |
+| 5, 6 | défilement vertical, horizontal |
+
+| Octets | Contenu |
+|---|---|
+| 0 | 2 = maintien |
+| 1 | boutons enfoncés : gauche 1, droit 2, milieu 4, précédent 8, suivant 16 |
+| 2 | modificateurs enfoncés |
+
+- Un mouvement est envoyé sans réponse, toutes les 15 ms au plus ; les déplacements intermédiaires sont additionnés.
+- Un maintien décrit l'état complet et est envoyé avec réponse. L'ordre des mouvements et des maintiens est conservé.
+- **Sécurité :** tant que quelque chose est enfoncé, l'application répète le maintien toutes les 500 ms. La carte relâche tout après 2 secondes sans maintien, à la déconnexion et à la mise en veille du port USB.
+- **Texte et modificateurs :** la carte lève les modificateurs maintenus avant de taper du texte, puis les remet s'ils le sont toujours. Une touche codée s'ajoute au contraire à ceux qui sont maintenus : Alt verrouillé puis Tab plusieurs fois fait défiler les fenêtres.
+- La souris reste fluide pendant que la carte tape.
+- Un message invalide est ignoré.
 
 ### Bouton « Tester »
 
@@ -147,6 +188,8 @@ La carte tape, sans saut de ligne :
 **Sur le PC, automatiquement :**
 - conversion : chaque caractère de chaque clavier, touches mortes, codes Alt, remplacements ;
 - messages : doublons, numéros en avance, file pleine, UTF-8 invalide ;
+- touches : modificateurs sur les claviers, texte tapé pendant un maintien ;
+- souris : longs mouvements, ordre des boutons, relâchement après 2 secondes et à la déconnexion, messages invalides ;
 - tables : conformes aux dispositions de Windows, avec des touches connues vérifiées pour chaque clavier.
 
 **Sur la carte, avec une application Bluetooth gratuite :**
@@ -155,7 +198,8 @@ La carte tape, sans saut de ligne :
 - appareil non autorisé refusé ;
 - réglages conservés après débranchement ;
 - Verr. Maj. rétabli après la frappe ;
-- texte refusé quand le port USB est suspendu.
+- texte refusé quand le port USB est suspendu ;
+- mise à jour du programme : réglages et associations conservés.
 
 La reprise après une coupure est vérifiée sur le PC par les tests, puis en conditions réelles avec l'application.
 

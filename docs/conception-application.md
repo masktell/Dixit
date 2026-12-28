@@ -14,7 +14,9 @@ Parler dans son téléphone et voir le texte s'écrire sur n'importe quel ordina
 ## Hors du projet
 
 - Historique, corrections et modification du texte sur le téléphone.
-- Dictée mains libres, écran éteint ou application en arrière-plan.
+- Dictée mains libres, écran éteint ou application en arrière-plan. De même pour la souris et le clavier.
+- Suggestions, correction automatique et saisie par glissement du clavier du téléphone.
+- Volume et touches multimédias, zoom à deux doigts, manette de jeu.
 - Micro d'un casque Bluetooth, iPhone.
 - Nettoyage du texte par une IA : à venir.
 - En local : texte affiché pendant la parole, modèle fourni ou téléchargé par l'application, passage automatique d'un mode à l'autre.
@@ -23,7 +25,7 @@ Parler dans son téléphone et voir le texte s'écrire sur n'importe quel ordina
 
 - Android 12 ou plus récent (`minSdk` 31), Kotlin et Jetpack Compose, dossier `android/` du dépôt, identifiant `app.dixit`.
 - Interface en français, identité visuelle propre à Dixit.
-- La carte et son protocole (`docs/protocole.md`) ne changent pas.
+- Le protocole de la carte est décrit dans `docs/protocole.md`. Une carte qui ne connaît pas la souris continue de dicter.
 - Transcription **en ligne**, par ElevenLabs, en direct ou après la dictée selon le modèle, avec la clé de l'utilisateur, jamais inscrite dans le code.
 - Transcription **locale**, par Whisper large v3, sur les téléphones 64 bits (arm64) qui ont les instructions nécessaires. Aucun son ni texte ne quitte alors le téléphone, sauf vers la carte.
 - Ni la voix ni le texte ne sont enregistrés sur le téléphone ou écrits dans un journal.
@@ -43,7 +45,7 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 - **À l'appui :** vibration, écran rouge, pétrel qui réagit à la force de la voix, texte entendu affiché en bas.
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
-- **Autour du bouton :** ⚙ en haut à droite, `↵` (tape Entrée) en bas. Ils sont masqués pendant la dictée.
+- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris, `↵` (tape Entrée) et le clavier. Ils sont masqués pendant la dictée.
 - L'écran reste allumé pendant la dictée et jusqu'à la fin de l'écriture.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
@@ -86,6 +88,79 @@ Il montre le texte non écrit et deux boutons : **Écrire** et **Effacer**. Rien
 
 Le téléphone vibre à l'apparition d'un problème. Sans texte à récupérer, l'écran revient à l'état normal après un appui.
 
+## Souris et clavier
+
+Deux écrans à part, ouverts depuis le bas de l'écran principal : une icône souris à gauche de `↵`, une icône clavier à droite. Elles sont visibles quand la carte est connectée, même sans clé ni modèle local, et masquées pendant la dictée.
+
+```
+      ACCUEIL                  SOURIS                  CLAVIER
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│              ⚙  │     │ ←  Pavé | Air ⚡ │     │ ←             ⚡ │
+│                 │     │              ▲  │     │ texte tapé      │
+│     pétrel      │     │              ┃  │     │ Éch Tab Suppr … │
+│                 │     │    pavé      ▼  │     │ Ctrl Alt Maj ⊞  │
+│   Maintenir     │     │                 │     │ ←  ↑  ↓  →   🎤 │
+│   pour parler   │     │ gauche | droit  │     ├─────────────────┤
+│                 │     │ Ctrl Alt Maj ⊞  │     │   clavier du    │
+│  🖱    ↵    ⌨  │     │ ⌨       🎤      │     │   téléphone     │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+```
+
+`⚡` ouvre le menu des raccourcis.
+
+### Commun aux deux écrans
+
+- **Bouton micro :** maintenir pour parler, relâcher pour arrêter, comme sur l'écran principal. Le texte entendu s'affiche dans un bandeau. Le bouton est grisé s'il manque la clé ou le modèle local.
+- **Problème de dictée :** un bandeau orange le signale avec une vibration ; le toucher mène à l'écran orange habituel.
+- **Carte déconnectée :** l'écran l'annonce à la place des commandes, qui reviennent seules à la reconnexion.
+- **Carte à mettre à jour :** les deux écrans affichent « Mets la carte à jour pour utiliser la souris et le clavier », avec un lien vers le guide. La dictée continue de fonctionner.
+- L'écran reste allumé et en portrait.
+
+#### Touches Ctrl, Alt, Maj et Windows
+
+| Geste | Effet |
+|---|---|
+| Appui bref | Vaut pour la prochaine touche, le prochain clic ou le prochain défilement |
+| Doigt posé | Enfoncée tant que le doigt reste |
+| Deux appuis rapides | Verrouillée jusqu'au prochain appui |
+
+Une touche active est colorée. Elle n'est vraiment enfoncée sur l'ordinateur que si elle sert ou si elle est verrouillée : toucher Alt ou Windows n'y ouvre aucun menu. Changer d'écran ou quitter l'application relâche tout.
+
+#### Menu des raccourcis
+
+Ctrl+Alt+Suppr, copier, couper, coller, annuler, rétablir, tout sélectionner, enregistrer, rechercher, fenêtre suivante (Alt+Tab), fermer la fenêtre (Alt+F4), afficher le bureau (Windows+D), menu Démarrer, verrouiller (Windows+L), gestionnaire des tâches (Ctrl+Maj+Échap), capture d'écran (Windows+Maj+S), page précédente et suivante.
+
+Quand la carte est réglée sur un autre système que Windows, ceux propres à Windows sont masqués.
+
+### Souris
+
+L'application retient le dernier mode choisi. **Air** est masqué si le téléphone n'a pas de gyroscope.
+
+| Action | Pavé | Air |
+|---|---|---|
+| Déplacer | Glisser un doigt | Pouce posé sur la zone, bouger le téléphone |
+| Clic gauche | Toucher, ou bouton gauche | Toucher, ou bouton gauche |
+| Double clic | Toucher deux fois | Toucher deux fois |
+| Clic droit | Toucher à deux doigts, ou bouton droit | Bouton droit |
+| Clic du milieu | Toucher la bande de défilement | Toucher la bande de défilement |
+| Glisser-déposer | Toucher puis glisser, ou tenir le bouton gauche | Toucher puis tenir, ou tenir le bouton gauche |
+| Défiler verticalement | Bande à droite, ou deux doigts | Bande à droite |
+| Défiler horizontalement | Deux doigts | Maj avec la bande |
+
+- **Pavé :** un mouvement lent est précis, un mouvement rapide va plus loin.
+- **Air :** le gyroscope mesure la rotation ; l'accéléromètre donne la verticale, pour que gauche et droite restent justes quelle que soit l'inclinaison du téléphone. Le curseur s'arrête dès que le pouce se lève. Le tremblement de la main est filtré, et le curseur se fige un court instant au début d'un appui pour que le clic tombe au bon endroit.
+- Une légère vibration confirme chaque clic.
+
+### Clavier
+
+- Le clavier du téléphone s'ouvre avec l'écran. Chaque caractère part aussitôt, lettre par lettre ; suggestions et correction sont coupées, car elles réécriraient un texte déjà tapé sur l'ordinateur.
+- Effacer et Entrée agissent sur l'ordinateur, même quand rien n'est affiché sur le téléphone.
+- La ligne en cours s'affiche comme repère. Elle s'efface à Entrée ou en quittant l'écran.
+- Rangées ajoutées, à faire défiler de côté : Échap, Tab, Suppr, Inser, Origine, Fin, page haut, page bas, F1 à F12, Impr. écran, flèches. Tenir une flèche, Suppr ou Effacer répète la touche.
+- Avec Ctrl, Alt ou Windows actif, une lettre fait un raccourci selon le clavier choisi : Ctrl+A reste Ctrl+A en AZERTY.
+- Un caractère que l'ordinateur ne peut pas recevoir, comme un emoji, est signalé et ignoré.
+- **Coupure :** ce qui n'a pas été tapé est abandonné et signalé. Des touches ne sont jamais renvoyées plus tard, car le curseur a pu changer de place. Seul le texte dicté est proposé à l'écran orange.
+
 ## Nouvelle version
 
 - À chaque ouverture, l'application demande à GitHub la dernière version publiée. Si elle est plus récente que celle installée, un bandeau orange la propose en haut de l'écran principal.
@@ -98,7 +173,7 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 
 - **Mise en route :** tant qu'il manque quelque chose, trois étapes à cocher en haut (clé ou modèle local, carte, clavier), la suivante mise en avant. Ensuite, un bandeau dit si tout est prêt ou ce qu'il faut faire.
 - **Dictée :** mode, clé et modèle d'ElevenLabs ou modèle local, langue.
-- **Ordinateur :** carte, clavier.
+- **Ordinateur :** carte, clavier, souris.
 - **Aide :** lien vers le guide d'installation, crédits, version.
 
 | Réglage | Détail | Départ |
@@ -108,10 +183,12 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 | Modèle | Tous les modèles qu'ElevenLabs accepte, en direct ou après la dictée, avec leur prix par heure | Scribe v3 Live |
 | Modèle local | Fichier de Whisper large v3 choisi sur le téléphone ou sa carte SD | Vide |
 | Toujours en français | Sinon, la langue est reconnue automatiquement | Oui |
+| Retirer les hésitations | Les « euh » et « hum » ne s'écrivent pas | Oui |
 | Carte | État, association, oubli, sens du voyant animé au rythme réel | |
 | Clavier | Les cinq claviers de la carte et leur schéma | AZERTY France |
 | Système | Windows ou autre | Windows |
 | Vitesse de frappe | Rapide 24 ms, normale 30 ms, lente 50 ms, très lente 80 ms par touche | Normale |
+| Souris | Vitesse en pavé, en l'air et de défilement : lente, moyenne ou rapide. Sens de défilement | Moyenne ; le contenu suit le doigt |
 | Phrase d'essai | Montre le résultat attendu ; s'il est différent, dit quoi changer | |
 
 - L'application s'ouvre toujours sur l'écran principal ; les réglages se font uniquement ici.
@@ -191,6 +268,15 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 - Si la connexion n'est pas établie en 10 secondes, la dictée s'arrête avec l'écran orange.
 - Coupure en pleine dictée : le micro s'arrête, le texte définitif déjà reçu est écrit, le texte provisoire passe à l'écran orange.
 
+### Hésitations
+
+- Réglage **Retirer les hésitations**, dans Dictée, activé au départ, commun aux deux modes.
+- **En ligne :** l'application demande `no_verbatim=true` à ElevenLabs. Les modèles qui transcrivent après la dictée retirent alors aussi les faux départs ; Scribe v3 Live et Scribe v2 Realtime acceptent l'option sans en tenir compte. Un modèle qui la refuse est utilisé sans elle.
+- **Dans tous les cas**, l'application retire elle-même les mots isolés « euh », « heu », « hum », « hmm », « mmh » et leurs formes allongées (« euuuh »), y compris du texte affiché.
+- Les virgules et points de suspension qui entouraient l'hésitation partent avec elle, et la majuscule de début de phrase est rétablie : « Euh, je pense » donne « Je pense » ; « il est, euh, parti » donne « il est parti ».
+- « Ben », « bah », « hein » et « bon » restent : ce sont des mots.
+- Une dictée faite seulement d'hésitations n'écrit rien et n'est pas une erreur.
+
 ### Texte envoyé à la carte
 
 - Espaces de bord retirées, sauts de ligne remplacés par une espace, normalisation NFC, puis **une espace à la fin**. La dictée suivante s'enchaîne ainsi correctement, et un curseur déplacé ailleurs ne reçoit pas d'espace en tête.
@@ -205,13 +291,17 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 - Coupure de moins de 10 secondes, même session : reprendre après le dernier numéro reçu.
 - Coupure plus longue, session remise à zéro ou ordinateur indisponible : ne rien renvoyer ; les messages non confirmés comme tapés passent à l'écran orange.
 - Carte prête avec un dernier numéro tapé inférieur au dernier reçu : texte abandonné, à signaler avant d'envoyer la suite.
+- Mouvements de la souris envoyés sans réponse, toutes les 15 ms au plus ; les déplacements intermédiaires sont additionnés. Ce qui est maintenu est envoyé en entier, avec réponse, et répété toutes les 500 ms.
+- Touches et texte dicté dans la même file, donc dans l'ordre. À la coupure, les touches sont abandonnées ; si un texte dicté attend avec elles, elles suivent sa reprise de moins de 10 secondes.
+- Liaison en priorité haute sur les écrans Souris et Clavier seulement.
+- Après une mise à jour de la carte, la liste des caractéristiques gardée par Android est relue une fois : pas de nouvelle association.
 - Une association refusée alors que le téléphone connaît déjà la carte affiche comment l'oublier dans les réglages Bluetooth et la refaire.
 
 ## Organisation du code
 
 | Module | Rôle | Dépend d'Android |
 |---|---|---|
-| `core` | Protocole de la carte, découpage du texte et du son, suivi des messages, messages d'ElevenLabs, mouvements du pétrel, états de l'écran, tables des claviers | Non |
+| `core` | Protocole de la carte, découpage du texte et du son, suivi des messages, messages d'ElevenLabs, mouvements du pétrel, gestes de la souris et mouvement en l'air, touches maintenues, hésitations, états de l'écran, tables des claviers | Non |
 | `whisper` | Transcription sur le téléphone, par whisper.cpp | Oui |
 | `app` | Écrans, micro, Bluetooth, connexion à ElevenLabs, réglages | Oui |
 
@@ -224,6 +314,8 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 - suivi des messages : doublon, file pleine, coupure courte, coupure longue, session à zéro, texte abandonné ;
 - dictée : appui trop court, relâchement avant la connexion, deux dictées rapprochées, absence de réponse, chaque erreur d'ElevenLabs ;
 - dictée locale : découpage dans un silence, parole sans pause, silence complet, dictées rapprochées, chargement long, échec du modèle, mode changé en cours de route ;
+- hésitations : début, milieu et fin de phrase, mots proches conservés, phrases déjà écrites ;
+- souris et clavier : chaque geste, plusieurs inclinaisons du téléphone, modificateurs, touches abandonnées après une coupure, texte dicté conservé ;
 - pétrel : mouvement continu entre toutes les attitudes, ailes repliées hors fin de l'écriture, yeux parallèles, bec au sol pendant l'écriture ;
 - états de l'écran, dans les deux modes ;
 - schémas des claviers identiques aux tables de la carte.
@@ -236,6 +328,9 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 - premier et dernier mot présents ;
 - mode avion, clé fausse, carte débranchée en pleine dictée ;
 - application quittée doigt posé : le micro se coupe ;
+- souris : chaque ligne du tableau, en pavé et en l'air ; clic dans un champ puis dictée sans changer d'écran ; souris pendant une longue frappe ;
+- clavier : phrase longue tapée vite, avec effacements ; Ctrl+Alt+Suppr, Alt+Tab, sélection multiple avec Ctrl, Ctrl+A en AZERTY ;
+- application quittée ou carte débranchée, un bouton tenu : rien ne reste enfoncé ;
 - fluidité de chaque attitude du pétrel, pendant un calcul local compris.
 
 **Sur le téléphone, avec le vrai modèle :** `WhisperEngineTest`, qui reçoit en arguments le chemin du modèle et un dossier de voix : temps de chargement et de calcul, dictée de deux minutes, deux dictées rapprochées, silence.

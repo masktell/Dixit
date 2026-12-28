@@ -100,6 +100,7 @@ Souris et touches maintenues. Une carte sans cette caractéristique ne connaît 
 - Un maintien décrit l'état complet : `02 00 00` relâche tout.
 - Sans nouveau maintien pendant 2 secondes, la carte relâche tout : le répéter toutes les 500 ms tant que quelque chose est enfoncé. Elle relâche aussi tout à la déconnexion et quand le port USB se met en veille.
 - Les modificateurs maintenus sont levés pendant la frappe d'un texte, puis remis.
+- Pour un clic avec un modificateur, envoyer d'abord un maintien avec le modificateur seul, puis un autre avec le bouton.
 - Un message invalide est ignoré.
 
 ## Reprendre après une coupure
