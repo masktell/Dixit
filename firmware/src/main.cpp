@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include <Preferences.h>
-#include <converter.h>
+#include <keys.h>
 #include <panel.h>
 #include <protocol.h>
 #include <settings.h>
@@ -115,6 +115,7 @@ Card card;
 Keyboard keyboard;
 Bluetooth bluetooth;
 dixit::Button button;
+dixit::KeyReader reader;
 bool erased = false;
 uint32_t erasedAt = 0;
 
@@ -166,13 +167,14 @@ void loop() {
   while (card.next(character)) {
     const dixit::Settings settings = card.currentSettings();
     dixit::Sequence sequence;
-    if (dixit::convert(character, settings.layout, settings.system, sequence) == dixit::Outcome::Unsupported)
-      card.countIgnored();
+    const dixit::KeyReader::Result key = reader.read(character, settings.layout, settings.system, sequence);
+    if (key.outcome == dixit::Outcome::Unsupported) card.countIgnored();
     if (!keyboard.type(sequence, settings.delayMs)) card.setComputerAvailable(false);
     card.saveSettings();
     updatePanel();
     updateLink();
   }
+  reader.reset();  // file vide ou vidée
   if (keyboard.available() && keyboard.releaseKeys()) keyboard.restoreLocks();
 
   card.saveSettings();
