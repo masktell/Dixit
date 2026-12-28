@@ -3,7 +3,6 @@ package app.dixit
 import android.content.Context
 import androidx.core.content.edit
 import app.dixit.core.control.PointerFeel
-import app.dixit.core.control.Speed
 import app.dixit.core.screen.Missing
 import app.dixit.core.speech.ModelCatalog
 import app.dixit.core.speech.SpeechModel
@@ -66,7 +65,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         )
     }
 
-    private fun speed(name: String) = Speed.entries.find { it.name == preferences.getString(name, null) } ?: Speed.MEDIUM
+    private fun speed(name: String) = preferences.getInt(name, PointerFeel.USUAL)
 
     fun setApiKey(key: String?) {
         val sealed = key?.let(secrets::encrypt)
@@ -118,7 +117,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
 
     fun setFeel(feel: PointerFeel) {
         preferences.edit {
-            putString(PAD_SPEED, feel.pad.name).putString(AIR_SPEED, feel.air.name).putString(SCROLL_SPEED, feel.scroll.name).putBoolean(NATURAL, feel.natural)
+            putInt(PAD_SPEED, feel.pad).putInt(AIR_SPEED, feel.air).putInt(SCROLL_SPEED, feel.scroll).putBoolean(NATURAL, feel.natural)
         }
         _settings.value = _settings.value.copy(feel = feel)
     }
@@ -150,9 +149,9 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         const val FRENCH = "french"
         const val CLEAN = "clean"
         const val AIR = "airMouse"
-        const val PAD_SPEED = "padSpeed"
-        const val AIR_SPEED = "airSpeed"
-        const val SCROLL_SPEED = "scrollSpeed"
+        const val PAD_SPEED = "padSpeedLevel"
+        const val AIR_SPEED = "airSpeedLevel"
+        const val SCROLL_SPEED = "scrollSpeedLevel"
         const val NATURAL = "naturalScroll"
         const val CARD = "cardAddress"
         const val KEYBOARD = "keyboardChecked"

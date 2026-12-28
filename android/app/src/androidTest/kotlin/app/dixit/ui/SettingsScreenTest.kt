@@ -1,5 +1,7 @@
 package app.dixit.ui
 
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +31,6 @@ import app.dixit.SpeechMode
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.control.PointerFeel
-import app.dixit.core.control.Speed
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
 import org.junit.Assert.assertEquals
@@ -128,11 +129,11 @@ class SettingsScreenTest {
     @Test fun page_souris() {
         show(ready)
         tap("Souris")
-        assertEquals(3, rule.onAllNodesWithText("Moyenne").fetchSemanticsNodes().size)
         rule.onNodeWithText("Le contenu suit le doigt").performScrollTo().assertIsSelected()
-        rule.onAllNodesWithText("Rapide")[1].performScrollTo().performClick()
+        for ((name, speed) in listOf("Curseur, en l'air" to 8f, "Roulette" to 1f))
+            rule.onNodeWithContentDescription(name).performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(speed) }
         tap("Sens inverse")
-        rule.runOnIdle { assertEquals(PointerFeel(air = Speed.FAST, natural = false), settings.feel) }
+        rule.runOnIdle { assertEquals(PointerFeel(air = 8, scroll = 1, natural = false), settings.feel) }
     }
 
     @Test fun modele_et_langue() {

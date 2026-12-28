@@ -15,17 +15,19 @@ import app.dixit.core.card.Keys
 import app.dixit.core.control.LiveText
 
 /**
- * Reçoit le clavier du téléphone. [onType] tape aussitôt des touches et renvoie faux si elles ne sont pas à afficher ;
- * [onLine] reçoit la ligne en cours ; [onRefused] signale un caractère qu'un ordinateur ne peut pas recevoir.
+ * Reçoit le clavier du téléphone, sans rien afficher. [onType] tape aussitôt des touches et renvoie faux si un
+ * modificateur en a fait un raccourci ; [onRefused] signale un caractère qu'un ordinateur ne peut pas recevoir.
  */
 internal class LiveInput(
     context: Context,
     private val onType: (String) -> Boolean,
-    private val onLine: (String) -> Unit,
     private val onRefused: () -> Unit,
 ) : View(context) {
     private val content: Editable = Editable.Factory.getInstance().newEditable("")
-    private var typed = ""
+
+    /** Ligne en cours, déjà tapée : le clavier du téléphone en a besoin pour effacer et corriger. */
+    var typed = ""
+        private set
     private val manager = context.getSystemService(InputMethodManager::class.java)
 
     init {
@@ -93,7 +95,7 @@ internal class LiveInput(
             '\n' in kept -> replace(kept.substringAfterLast('\n'))
             !shown -> replace(typed)
             kept != text -> replace(kept)
-            else -> { typed = kept; onLine(kept) }
+            else -> typed = kept
         }
     }
 
@@ -102,7 +104,6 @@ internal class LiveInput(
         content.replace(0, content.length, text)
         BaseInputConnection.removeComposingSpans(content)
         Selection.setSelection(content, content.length)
-        onLine(text)
         manager.restartInput(this)
     }
 

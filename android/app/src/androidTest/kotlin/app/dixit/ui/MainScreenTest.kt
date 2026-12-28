@@ -57,7 +57,7 @@ class MainScreenTest {
                 onDiscard = { calls += "discard" }, onSettings = { calls += "settings" },
                 onBluetooth = { calls += "bluetooth" },
                 newVersion = newVersion, onDownload = { calls += "download" },
-                cardConnected = connected, onMouse = { calls += "mouse" }, onKeyboard = { calls += "keyboard" },
+                cardConnected = connected, onMouse = { calls += "mouse" },
             )
         }
     }
@@ -133,18 +133,17 @@ class MainScreenTest {
 
     @Test fun souris_et_clavier_si_la_carte_est_connectee() {
         show()
-        rule.onNodeWithContentDescription("Souris").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Souris et clavier").assertDoesNotExist()
         connected = true
-        rule.onNodeWithContentDescription("Souris").performClick()
-        rule.onNodeWithContentDescription("Clavier").performClick()
-        expect("mouse", "keyboard")
+        rule.onNodeWithContentDescription("Souris et clavier").performClick()
+        expect("mouse")
         state = ScreenState.NotReady(Missing.KEY)
-        rule.onNodeWithContentDescription("Souris").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Souris et clavier").assertIsDisplayed()
         state = ScreenState.Ready(false)
         touch { down(center) }
-        rule.onNodeWithContentDescription("Clavier").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Souris et clavier").assertDoesNotExist()
         touch { up() }
-        expect("mouse", "keyboard", "press", "release")
+        expect("mouse", "press", "release")
     }
 
     @Test fun nouvelle_version_proposee_sans_gener_la_dictee() {

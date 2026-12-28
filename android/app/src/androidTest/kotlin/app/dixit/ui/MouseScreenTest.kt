@@ -1,17 +1,29 @@
 package app.dixit.ui
 
+import android.accessibilityservice.AccessibilityService
+import android.view.View
+import android.view.WindowInsets
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.platform.app.InstrumentationRegistry
 import app.dixit.core.card.Button
+import app.dixit.core.card.Key
 import app.dixit.core.card.Modifier
 import app.dixit.core.control.ModifierState
 import app.dixit.core.control.PadAction
@@ -27,9 +39,12 @@ class MouseScreenTest {
 
     private var state by mutableStateOf(ControlState(ScreenState.Ready(false), true))
     private var air by mutableStateOf(false)
+    private lateinit var view: View
     private var shown by mutableStateOf(true)
     private val calls = mutableListOf<String>()
     private val pad = mutableListOf<PadAction>()
+    private val typed = mutableListOf<String>()
+    private val keys = mutableListOf<Key>()
 
     private fun show(airAvailable: Boolean = true) = rule.setContent {
         val common = ControlActions(
@@ -40,10 +55,13 @@ class MouseScreenTest {
             back = { calls += "back" },
         )
         val actions = MouseActions(
-            pad = { pad += it }, button = { button, down -> calls += "$button $down" }, strip = { calls += "strip" },
-            setAir = { air = it }, keyboard = { calls += "keyboard" }, startAir = { calls += "air" }, stopAir = { calls += "still" },
-            steer = { calls += "steer $it" },
+            pad = { pad += it }, strip = { calls += "strip" },
+            setAir = { air = it }, startAir = { calls += "air" }, stopAir = { calls += "still" },
+            steer = { calls += "steer $it" }, type = { typed += it; true }, key = { keys += it }, refused = {},
         )
+        view = LocalView.current
+        // Comme dans l'application : sinon Android cache à l'écran la place du clavier.
+        SideEffect { (view.context as ComponentActivity).enableEdgeToEdge() }
         DixitTheme { if (shown) MouseScreen(state, air, airAvailable, common, actions) }
     }
 
@@ -63,19 +81,10 @@ class MouseScreenTest {
         state = ControlState(ScreenState.NotReady(Missing.KEY), true)
         show()
         node("Maintenir pour parler").assertIsNotEnabled().performTouchInput { down(center); up() }
-        node("Clic gauche").performTouchInput { down(center); up() }
+        node("Zone de la souris").performTouchInput { down(centerLeft + Offset(80f, 0f)); up() }
         rule.waitForIdle()
-        assertEquals(listOf("enter", "steer true", "LEFT true", "LEFT false", "steer false"), calls)
-    }
-
-    @Test fun bouton_tenu_puis_ecran_quitte() {
-        show()
-        node("Clic gauche").performTouchInput { down(center) }
-        rule.waitForIdle()
-        shown = false
-        rule.waitForIdle()
-        assertTrue("leave" in calls)
-        assertEquals("LEFT false", calls.last { it.startsWith("LEFT") })
+        assertEquals(listOf("enter", "steer true", "steer false"), calls)
+        assertEquals(listOf<PadAction>(PadAction.Click(Button.LEFT)), pad)
     }
 
     @Test fun zone_glisser_et_toucher() {
@@ -86,18 +95,85 @@ class MouseScreenTest {
         pad.clear()
         rule.mainClock.advanceTimeBy(1_000)
         Thread.sleep(400)
-        node("Zone de la souris").performTouchInput { down(center); up() }
+        node("Zone de la souris").performTouchInput { down(center - Offset(40f, 0f)); up() }
         rule.waitForIdle()
         assertEquals(listOf<PadAction>(PadAction.Click(Button.LEFT)), pad)
         assertEquals(calls.count { it == "steer true" }, calls.count { it == "steer false" })
     }
 
-    @Test fun deux_doigts_clic_droit() {
+    @Test fun clic_droit_a_droite_des_pointilles() {
         show()
-        node("Zone de la souris").performTouchInput { down(0, center); down(1, center + Offset(150f, 0f)); up(1); up(0) }
+        node("Zone de la souris").performTouchInput { down(center + Offset(40f, 0f)); up() }
         rule.waitForIdle()
         assertEquals(listOf<PadAction>(PadAction.Click(Button.RIGHT)), pad)
     }
+
+    @Test fun glisser_un_objet_puis_ecran_quitte() {
+        show()
+        node("Zone de la souris").performTouchInput {
+            down(center - Offset(40f, 0f)); up()
+            down(center - Offset(40f, 0f)); moveBy(Offset(-100f, 0f))
+        }
+        rule.waitForIdle()
+        assertTrue(PadAction.Hold(Button.LEFT, true) in pad)
+        shown = false
+        rule.waitForIdle()
+        assertEquals(PadAction.Hold(Button.LEFT, false), pad.last())
+        assertTrue("leave" in calls)
+        assertEquals(calls.count { it == "steer true" }, calls.count { it == "steer false" })
+    }
+
+    @Test fun clavier_ouvert_puis_ferme_sur_le_meme_ecran() {
+        show()
+        node("Flèche gauche").assertDoesNotExist()
+        node("Clavier").performClick()
+        rule.waitUntil(5_000) { imeShown() }
+        for (part in listOf("Zone de la souris", "Défilement", "Ctrl", "Éch", "Maintenir pour parler")) node(part).assertIsDisplayed()
+        node("Clavier").performClick()
+        rule.waitUntil(5_000) { !imeShown() }
+        node("Flèche gauche").assertDoesNotExist()
+        assertEquals(listOf("enter"), calls)
+    }
+
+    @Test fun clavier_garde_apres_un_raccourci() {
+        show()
+        node("Clavier").performClick()
+        rule.waitUntil(5_000) { imeShown() }
+        node("Raccourcis").performClick()
+        rule.onNodeWithText("Copier").performClick()
+        rule.waitUntil(5_000) { imeShown() }
+        node("Flèche gauche").assertIsDisplayed()
+    }
+
+    @Test fun clavier_referme_par_android() {
+        show()
+        node("Clavier").performClick()
+        rule.waitUntil(5_000) { imeShown() }
+        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Flèche gauche").fetchSemanticsNodes().isEmpty() }
+        assertTrue(!imeShown())
+        assertEquals(listOf("enter"), calls)
+    }
+
+    @Test fun touches_ajoutees_et_repetition() {
+        show()
+        node("Clavier").performClick()
+        rule.waitUntil(5_000) { imeShown() }
+        for (label in listOf("F5", "Éch", "Impr. écran")) node(label).performScrollTo().performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(listOf(Key.F5, Key.ESCAPE, Key.PRINT_SCREEN), keys)
+        keys.clear()
+        node("Flèche gauche").performScrollTo().performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_200)
+        node("Flèche gauche").performTouchInput { up() }
+        rule.waitForIdle()
+        val count = keys.size
+        assertTrue("$count", count in 5..20 && keys.all { it == Key.LEFT })
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals(count, keys.size)
+    }
+
+    private fun imeShown() = view.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
 
     @Test fun bande_glisser_ou_toucher() {
         show()
@@ -153,11 +229,11 @@ class MouseScreenTest {
         state = state.copy(controls = false)
         show()
         rule.onNodeWithText("Mets la carte à jour pour utiliser la souris et le clavier").assertIsDisplayed()
-        node("Clic gauche").assertDoesNotExist()
+        node("Zone de la souris").assertDoesNotExist()
         state = state.copy(controls = null)
         rule.onNodeWithText("Carte non connectée").assertIsDisplayed()
         state = state.copy(controls = true)
-        node("Clic gauche").assertIsDisplayed()
+        node("Zone de la souris").assertIsDisplayed()
     }
 
     @Test fun modificateurs_et_raccourcis() {

@@ -27,8 +27,6 @@ import app.dixit.core.screen.ScreenState
 import app.dixit.core.update.Release
 import app.dixit.ui.ControlActions
 import app.dixit.ui.ControlState
-import app.dixit.ui.KeyboardActions
-import app.dixit.ui.KeyboardScreen
 import app.dixit.ui.MouseActions
 import app.dixit.ui.MouseScreen
 import app.dixit.ui.DixitTheme
@@ -38,7 +36,7 @@ import app.dixit.ui.SettingsActions
 import app.dixit.ui.SettingsScreen
 import kotlinx.coroutines.launch
 
-private enum class Place { HOME, SETTINGS, MOUSE, KEYBOARD }
+private enum class Place { HOME, SETTINGS, MOUSE }
 
 class MainActivity : ComponentActivity() {
     private val controller get() = (application as DixitApplication).controller
@@ -90,8 +88,8 @@ class MainActivity : ComponentActivity() {
                     bars.isAppearanceLightStatusBars = darkIcons
                     bars.isAppearanceLightNavigationBars = darkIcons
                 }
-                if (place == Place.MOUSE || place == Place.KEYBOARD) {
-                    Controls(screen, place, go = { place = it })
+                if (place == Place.MOUSE) {
+                    Controls(screen, back = { place = Place.HOME })
                 } else if (place == Place.SETTINGS) {
                     val settings by controller.store.settings.collectAsStateWithLifecycle()
                     val link by controller.link.state.collectAsStateWithLifecycle()
@@ -117,7 +115,6 @@ class MainActivity : ComponentActivity() {
                         onDownload = ::downloadUpdate,
                         cardConnected = link == LinkState.CONNECTED,
                         onMouse = { place = Place.MOUSE },
-                        onKeyboard = { place = Place.KEYBOARD },
                     )
                 }
                 refused?.let { reason ->
@@ -129,7 +126,7 @@ class MainActivity : ComponentActivity() {
 
     /** Souris ou clavier de l'ordinateur. */
     @Composable
-    private fun Controls(screen: ScreenState, place: Place, go: (Place) -> Unit) {
+    private fun Controls(screen: ScreenState, back: () -> Unit) {
         val remote = controller.remote
         val controls by controller.link.controls.collectAsStateWithLifecycle()
         val modifiers by remote.modifiers.collectAsStateWithLifecycle()
@@ -139,19 +136,16 @@ class MainActivity : ComponentActivity() {
         val state = ControlState(screen, controls, modifiers, notice, windows = card?.windows != false)
         val common = ControlActions(
             enter = remote::enter, leave = remote::leave, modifier = remote::modifier, shortcut = remote::shortcut,
-            press = ::press, release = controller::release, back = { go(Place.HOME) },
+            press = ::press, release = controller::release, back = back,
         )
-        if (place == Place.KEYBOARD) {
-            KeyboardScreen(state, common, KeyboardActions(remote::text, remote::key) { remote.tell("Un ordinateur ne peut pas recevoir ce caractère") })
-        } else {
-            MouseScreen(
-                state, settings.airMouse, controller.air.available, common,
-                MouseActions(
-                    pad = remote::pad, button = remote::button, strip = remote::strip, setAir = controller.store::setAirMouse,
-                    keyboard = { go(Place.KEYBOARD) }, startAir = controller::startAir, stopAir = controller::stopAir, steer = controller::steer,
-                ),
-            )
-        }
+        MouseScreen(
+            state, settings.airMouse, controller.air.available, common,
+            MouseActions(
+                pad = remote::pad, strip = remote::strip, setAir = controller.store::setAirMouse,
+                startAir = controller::startAir, stopAir = controller::stopAir, steer = controller::steer,
+                type = remote::text, key = remote::key, refused = { remote.tell("Un ordinateur ne peut pas recevoir ce caractère") },
+            ),
+        )
     }
 
     private val settingsActions by lazy {

@@ -45,7 +45,7 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 - **À l'appui :** vibration, écran rouge, pétrel qui réagit à la force de la voix, texte entendu affiché en bas.
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
-- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris, `↵` (tape Entrée) et le clavier. Ils sont masqués pendant la dictée. Un appui entre ces boutons est sans effet, et `↵` ne change pas l'écran.
+- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris (et le clavier) et `↵` (tape Entrée). Ils sont masqués pendant la dictée. Un appui entre ces boutons est sans effet, et `↵` ne change pas l'écran.
 - L'écran reste allumé pendant la dictée et jusqu'à la fin de l'écriture.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
@@ -90,30 +90,31 @@ Le téléphone vibre à l'apparition d'un problème. Sans texte à récupérer, 
 
 ## Souris et clavier
 
-Deux écrans à part, ouverts depuis le bas de l'écran principal : une icône souris à gauche de `↵`, une icône clavier à droite. Elles sont visibles quand la carte est connectée, même sans clé ni modèle local, et masquées pendant la dictée.
+Un seul écran, ouvert par l'icône souris en bas de l'écran principal. Elle est visible quand la carte est connectée, même sans clé ni modèle local, et masquée pendant la dictée.
 
 ```
-      ACCUEIL                  SOURIS                  CLAVIER
+      ACCUEIL                  SOURIS             CLAVIER OUVERT
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│              ⚙  │     │ ←  Pavé | Air ⚡ │     │ ←             ⚡ │
-│                 │     │              ▲  │     │ texte tapé      │
-│     pétrel      │     │              ┃  │     │ Éch Tab Suppr … │
-│                 │     │    pavé      ▼  │     │ Ctrl Alt Maj ⊞  │
-│   Maintenir     │     │                 │     │ ←  ↑  ↓  →   🎤 │
-│   pour parler   │     │ gauche | droit  │     ├─────────────────┤
-│                 │     │ Ctrl Alt Maj ⊞  │     │   clavier du    │
-│  🖱    ↵    ⌨  │     │ ⌨       🎤      │     │   téléphone     │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
+│              ⚙  │     │ ←  Pavé | Air ⚡ │     │ ←  Pavé | Air ⚡ │
+│                 │     │ Ctrl Alt Maj Win│     │ Ctrl Alt Maj Win│
+│     pétrel      │     │ ┌──────────┐ ┌─┐│     │ Éch Tab ← ↑ ↓ … │
+│                 │     │ │     ┊    │ │ ││     │ ┌──────────┐ ┌─┐│
+│   Maintenir     │     │ │gauche┊dr.│ │↕││     │ │gauche┊dr.│ │↕││
+│   pour parler   │     │ │     ┊    │ │ ││     │ └──────────┘ └─┘│
+│                 │     │ └──────────┘ └─┘│     │ ⌨    🎤 Parler  │
+│    🖱      ↵    │     │ ⌨    🎤 Parler  │     │   clavier du    │
+└─────────────────┘     └─────────────────┘     │   téléphone     │
+                                                └─────────────────┘
 ```
 
-`⚡` ouvre le menu des raccourcis.
+Le téléphone se tient souvent de la main droite : la zone, la roulette et « Parler » sont en bas, à portée du pouce ; ce qui sert moins est en haut. `⚡` ouvre le menu des raccourcis.
 
-### Commun aux deux écrans
+### Dictée et connexion
 
 - **Bouton micro :** maintenir pour parler, relâcher pour arrêter, comme sur l'écran principal. Le texte entendu s'affiche dans un bandeau. Le bouton est grisé s'il manque la clé ou le modèle local.
 - **Problème de dictée :** un bandeau orange le signale avec une vibration ; le toucher mène à l'écran orange habituel.
 - **Carte déconnectée :** l'écran l'annonce à la place des commandes, qui reviennent seules à la reconnexion. Une dictée en cours continue.
-- **Carte à mettre à jour :** les deux écrans affichent « Mets la carte à jour pour utiliser la souris et le clavier », avec un lien vers le guide. La dictée continue de fonctionner.
+- **Carte à mettre à jour :** l'écran affiche « Mets la carte à jour pour utiliser la souris et le clavier », avec un lien vers le guide. La dictée continue de fonctionner.
 - L'écran reste allumé et en portrait.
 
 #### Touches Ctrl, Alt, Maj et Windows
@@ -139,24 +140,24 @@ L'application retient le dernier mode choisi. **Air** est masqué si le téléph
 | Action | Pavé | Air |
 |---|---|---|
 | Déplacer | Glisser un doigt | Pouce posé sur la zone, bouger le téléphone |
-| Clic gauche | Toucher, ou bouton gauche | Toucher, ou bouton gauche |
-| Double clic | Toucher deux fois | Toucher deux fois |
-| Clic droit | Toucher à deux doigts, ou bouton droit | Bouton droit |
-| Clic du milieu | Toucher la bande de défilement | Toucher la bande de défilement |
-| Glisser-déposer | Toucher puis glisser, ou tenir le bouton gauche | Toucher puis tenir, ou tenir le bouton gauche |
-| Défiler verticalement | Bande à droite, ou deux doigts | Bande à droite |
-| Défiler horizontalement | Deux doigts | Maj avec la bande |
+| Clic gauche | Toucher à gauche des pointillés | Pareil |
+| Clic droit | Toucher à droite des pointillés | Pareil |
+| Double clic | Toucher deux fois | Pareil |
+| Glisser-déposer | À gauche, toucher puis glisser aussitôt | À gauche, toucher puis tenir |
+| Défiler | Roulette, à droite | Pareil |
+| Défiler horizontalement | Maj avec la roulette | Pareil |
+| Clic du milieu | Toucher la roulette | Pareil |
 
+- Les pointillés sont au milieu de la zone. Le côté est celui où le doigt se pose. Un seul doigt compte.
 - **Pavé :** un mouvement lent est précis, un mouvement rapide va plus loin.
 - **Air :** le gyroscope mesure la rotation ; l'accéléromètre donne la verticale, pour que gauche et droite restent justes quelle que soit l'inclinaison du téléphone. Le curseur s'arrête dès que le pouce se lève. Le tremblement de la main est filtré, et le curseur se fige un court instant au début d'un appui pour que le clic tombe au bon endroit.
 - Une légère vibration confirme chaque clic.
 
 ### Clavier
 
-- Le clavier du téléphone s'ouvre avec l'écran. Chaque caractère part aussitôt, lettre par lettre ; suggestions et correction sont coupées, car elles réécriraient un texte déjà tapé sur l'ordinateur.
-- Effacer et Entrée agissent sur l'ordinateur, même quand rien n'est affiché sur le téléphone.
-- La ligne en cours s'affiche comme repère. Elle s'efface à Entrée ou en quittant l'écran.
-- Rangées ajoutées, à faire défiler de côté : Échap, Tab, Suppr, Inser, Origine, Fin, page haut, page bas, F1 à F12, Impr. écran, flèches. Tenir une flèche, Suppr ou Effacer répète la touche.
+- `⌨` ouvre et ferme le clavier du téléphone sans changer d'écran ; la souris et la dictée restent utilisables. Le texte tapé ne s'affiche que sur l'ordinateur.
+- Chaque caractère part aussitôt, lettre par lettre ; suggestions et correction sont coupées, car elles réécriraient un texte déjà tapé sur l'ordinateur.
+- Une rangée s'ajoute, à faire défiler de côté : Échap, Tab, flèches, Suppr, Origine, Fin, page haut, page bas, Inser, Impr. écran, F1 à F12. Tenir une flèche, Suppr ou Effacer répète la touche.
 - Avec Ctrl, Alt ou Windows actif, une lettre fait un raccourci selon le clavier choisi : Ctrl+A reste Ctrl+A en AZERTY.
 - Un caractère que l'ordinateur ne peut pas recevoir, comme un emoji, est signalé et ignoré.
 - **Coupure :** ce qui n'a pas été tapé est abandonné et signalé. Des touches ne sont jamais renvoyées plus tard, car le curseur a pu changer de place. Seul le texte dicté est proposé à l'écran orange.
@@ -188,7 +189,7 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 | Clavier | Les cinq claviers de la carte et leur schéma | AZERTY France |
 | Système | Windows ou autre | Windows |
 | Vitesse de frappe | Rapide 24 ms, normale 30 ms, lente 50 ms, très lente 80 ms par touche | Normale |
-| Souris | Vitesse en pavé, en l'air et de défilement : lente, moyenne ou rapide. Sens de défilement | Moyenne ; le contenu suit le doigt |
+| Souris | Vitesses du curseur en pavé, du curseur en l'air et de la roulette, de 1 à 10. Sens de la roulette | 5 ; le contenu suit le doigt |
 | Phrase d'essai | Montre le résultat attendu ; s'il est différent, dit quoi changer | |
 
 - L'application s'ouvre toujours sur l'écran principal ; les réglages se font uniquement ici.
@@ -272,7 +273,7 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 
 - Réglage **Retirer les hésitations**, dans Dictée, activé au départ, commun aux deux modes.
 - **En ligne :** l'application demande `no_verbatim=true` à ElevenLabs. Tous les modèles Scribe retirent alors les hésitations, en direct comme après la dictée. Un modèle qui refuse l'option est utilisé sans elle.
-- **Dans tous les cas**, l'application retire elle-même les mots isolés « euh », « heu », « hum », « hmm », « mmh » et leurs formes allongées (« euuuh »), y compris du texte affiché.
+- **Dans tous les cas**, l'application retire elle-même les mots isolés « euh », « heu », « hum », « hmm », « mmh » et leurs formes allongées (« euuuh »), y compris du texte affiché. Un espace ou une virgule restés devant un point partent aussi.
 - Les virgules et points de suspension qui entouraient l'hésitation partent avec elle, et la majuscule de début de phrase est rétablie : « Euh, je pense » donne « Je pense » ; « il est, euh, parti » donne « il est parti ».
 - « Ben », « bah », « hein » et « bon » restent : ce sont des mots.
 - Une dictée faite seulement d'hésitations n'écrit rien et n'est pas une erreur.
@@ -293,7 +294,7 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 - Carte prête avec un dernier numéro tapé inférieur au dernier reçu : texte abandonné, à signaler avant d'envoyer la suite.
 - Mouvements de la souris envoyés sans réponse, toutes les 15 ms au plus ; les déplacements intermédiaires sont additionnés. Ce qui est maintenu est envoyé en entier, avec réponse, et répété toutes les 500 ms.
 - Touches et texte dicté dans la même file, donc dans l'ordre. À la coupure, les touches sont abandonnées ; si un texte dicté attend avec elles, elles suivent sa reprise de moins de 10 secondes.
-- Liaison en priorité haute sur les écrans Souris et Clavier seulement.
+- Liaison en priorité haute sur l'écran Souris seulement.
 - Après une mise à jour de la carte, la liste des caractéristiques gardée par Android est relue une fois : pas de nouvelle association.
 - Une association refusée alors que le téléphone connaît déjà la carte affiche comment l'oublier dans les réglages Bluetooth et la refaire.
 

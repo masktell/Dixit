@@ -89,7 +89,7 @@ class RemoteControlTest {
 
     @Test fun `défilement avec Ctrl, levé après une pause`() = bench { b ->
         b.tap(CTRL)
-        repeat(5) { b.remote.pad(PadAction.Scroll(1f, 0f)); b.pass(100) }
+        repeat(5) { b.remote.strip(1f); b.pass(100) }
         assertEquals(listOf(0 to 1), b.holds)
         b.pass(500)
         assertEquals(0 to 0, b.holds.last())
@@ -98,7 +98,7 @@ class RemoteControlTest {
 
     @Test fun `Ctrl touché juste après un défilement vaut pour le clic suivant`() = bench { b ->
         for (wait in listOf(50L, 1_000L)) {
-            b.remote.pad(PadAction.Scroll(1f, 0f)); b.pass(50)
+            b.remote.strip(1f); b.pass(50)
             b.tap(CTRL); b.pass(wait)
             assertEquals(setOf(CTRL), b.remote.modifiers.value.active)
             val before = b.holds.size
@@ -108,7 +108,7 @@ class RemoteControlTest {
     }
 
     @Test fun `Alt posé juste après un défilement n'est pas enfoncé sur l'ordinateur`() = bench { b ->
-        b.remote.pad(PadAction.Scroll(1f, 0f)); b.pass(50)
+        b.remote.strip(1f); b.pass(50)
         b.remote.modifier(ALT, true); b.pass(1_000)
         assertTrue(b.holds.none { it.second != 0 })
     }
@@ -124,13 +124,20 @@ class RemoteControlTest {
     }
 
     @Test fun `vitesses et sens`() = bench { b ->
-        b.feel = PointerFeel(pad = Speed.FAST, air = Speed.SLOW, scroll = Speed.FAST, natural = false)
+        b.feel = PointerFeel(pad = 8, air = 2, scroll = 8, natural = false)
         b.remote.pad(PadAction.Move(100f, 0f)); b.pass(50)
         b.remote.air(PadAction.Move(100f, 0f)); b.pass(50)
-        b.remote.pad(PadAction.Scroll(10f, 0f)); b.pass(50)
+        b.remote.strip(10f); b.pass(50)
         fun x(i: Int) = (b.moves[i][0] and 0xFF) or (b.moves[i][1] shl 8)
         assertTrue(x(0) > 100 && x(1) in 1..99)
         assertTrue(b.moves[2][4] < -10)
+    }
+
+    @Test fun `dix vitesses, celle du milieu ne change rien`() {
+        val factors = (1..10).map(PointerFeel::factor)
+        assertEquals(1f, factors[4])
+        assertEquals(factors.sorted().distinct(), factors)
+        assertTrue(factors.first() in 0.3f..0.5f && factors.last() in 2.5f..3.5f)
     }
 
     @Test fun `texte tapé, raccourci non affiché`() = bench { b ->

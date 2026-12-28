@@ -4,18 +4,17 @@ import app.dixit.core.card.Button
 import app.dixit.core.control.PadAction.Click
 import app.dixit.core.control.PadAction.Hold
 import app.dixit.core.control.PadAction.Move
-import app.dixit.core.control.PadAction.Scroll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PadGesturesTest {
     private class Pad(moves: Boolean = true) {
-        val gestures = PadGestures(moves)
+        val gestures = PadGestures(moves).apply { middle = 50f }
         val actions = mutableListOf<PadAction>()
         var now = 0L
         fun at(ms: Long, vararg fingers: Finger) { now += ms; actions += gestures.update(fingers.toList(), now) }
-        fun tap() { at(10, one(0f)); at(60) }
+        fun tap(x: Float = 0f) { at(10, one(x)); at(60) }
         /** Glisse un doigt de [distance] en [steps] pas de 10 ms. */
         fun slide(distance: Float, steps: Int) {
             for (i in 0..steps) at(10, one(distance * i / steps))
@@ -82,32 +81,35 @@ class PadGesturesTest {
         assertTrue(pad.actions.none { it is Hold })
     }
 
-    @Test fun `deux doigts, clic droit quel que soit l'ordre des levers`() {
-        for (last in listOf(one(0f), two(0f))) {
-            val pad = Pad()
-            pad.at(0, one(0f)); pad.at(20, one(0f), two(0f)); pad.at(60, last); pad.at(20)
-            assertEquals(listOf<PadAction>(Click(Button.RIGHT)), pad.actions)
+    @Test fun `toucher à droite des pointillés, clic droit, double aussi`() {
+        for (moves in listOf(true, false)) {
+            val pad = Pad(moves)
+            repeat(2) { pad.tap(80f); pad.at(80) }
+            assertEquals(List<PadAction>(2) { Click(Button.RIGHT) }, pad.actions)
         }
     }
 
-    @Test fun `deux doigts glissés, défilement seul, même levés l'un après l'autre`() {
-        for (last in listOf(Finger(1, 0f, 200f), Finger(2, 60f, 200f))) {
-            val pad = Pad()
-            pad.at(0, one(0f))
-            for (y in 0..80 step 10) pad.at(10, one(0f, y.toFloat()), two(0f, y.toFloat()))
-            pad.at(10, last.copy(y = 80f))
-            pad.at(10, last)
-            pad.at(10)
-            assertTrue(pad.actions.isNotEmpty() && pad.actions.all { it is Scroll }, "${pad.actions}")
-            // Le contenu suit le doigt : vers le bas, la molette tourne vers le haut.
-            assertTrue(pad.actions.sumOf { (it as Scroll).vertical.toDouble() } in 1.0..3.0)
-        }
-    }
-
-    @Test fun `défilement horizontal, le contenu suit le doigt`() {
+    @Test fun `le côté est celui où le doigt s'est posé`() {
         val pad = Pad()
-        for (x in 0..80 step 10) pad.at(10, one(x.toFloat()), two(x.toFloat()))
-        assertTrue(pad.actions.sumOf { (it as Scroll).horizontal.toDouble() } < -1.0)
+        pad.at(0, one(49f)); pad.at(50, one(51f)); pad.at(20)
+        assertEquals(listOf<PadAction>(Click(Button.LEFT)), pad.actions)
+    }
+
+    @Test fun `toucher à gauche puis tenir à droite, rien n'est tenu`() {
+        val pad = Pad()
+        pad.tap()
+        pad.at(80, one(80f)); pad.at(300, one(80f)); pad.at(10)
+        assertEquals(listOf<PadAction>(Click(Button.LEFT)), pad.actions)
+    }
+
+    @Test fun `un doigt de plus est ignoré, posé ou levé`() {
+        val pad = Pad()
+        pad.at(0, one(0f)); pad.at(20, one(0f), two(0f))
+        for (x in 0..100 step 10) pad.at(10, one(x.toFloat()), two(0f))
+        assertTrue(pad.actions.isNotEmpty() && pad.actions.all { it is Move && it.dx > 0 })
+        val count = pad.actions.size
+        pad.at(10, two(0f)); pad.at(10, two(90f)); pad.at(10)
+        assertEquals(count, pad.actions.size)
     }
 
     @Test fun `geste interrompu pendant un glisser, bouton relâché`() {

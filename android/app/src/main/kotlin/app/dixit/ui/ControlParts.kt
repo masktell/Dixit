@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,11 +65,9 @@ import app.dixit.core.control.ModifierState
 import app.dixit.core.control.Shortcut
 import app.dixit.core.control.shortcuts
 import app.dixit.core.screen.ScreenState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import app.dixit.core.card.Modifier as KeyModifier
 
-/** Ce que les écrans Souris et Clavier peuvent faire. */
+/** Dictée, touches maintenues et raccourcis de l'écran Souris. */
 class ControlActions(
     val enter: () -> Unit,
     val leave: () -> Unit,
@@ -83,7 +80,7 @@ class ControlActions(
 )
 
 /**
- * État commun aux écrans Souris et Clavier. [controls] : vrai si la carte connaît la souris et les touches,
+ * État de la carte et de la dictée sur l'écran Souris. [controls] : vrai si la carte connaît la souris et les touches,
  * faux si elle est à mettre à jour, null si elle n'est pas connectée.
  */
 data class ControlState(
@@ -96,7 +93,7 @@ data class ControlState(
 
 private const val GUIDE_ADDRESS = "https://masktell.github.io/Dixit/"
 
-/** Cadre des deux écrans : retour, titre, raccourcis, bandeau, puis [content] si la carte peut s'en servir. */
+/** Cadre de l'écran Souris : retour, titre, raccourcis, bandeau, puis [content] si la carte peut s'en servir. */
 @Composable
 internal fun ControlFrame(state: ControlState, actions: ControlActions, title: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -188,7 +185,6 @@ private fun ShortcutMenu(enabled: Boolean, windows: Boolean, choose: (Shortcut) 
 
 /**
  * Touche dessinée. [onPress] au doigt posé ; [onRelease] une fois, au lever ou quand le système reprend le geste.
- * [repeats] : [onPress] se répète tant que le doigt reste.
  */
 @Composable
 internal fun ControlKey(
@@ -199,13 +195,11 @@ internal fun ControlKey(
     color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onColor: Color = MaterialTheme.colorScheme.onSurface,
     status: String? = null,
-    repeats: Boolean = false,
     onRelease: () -> Unit = {},
     onPress: () -> Unit,
 ) {
     val press by rememberUpdatedState(onPress)
     val release by rememberUpdatedState(onRelease)
-    val scope = rememberCoroutineScope()
     Box(
         modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(12.dp)).background(color)
             .semantics(mergeDescendants = true) {
@@ -214,18 +208,13 @@ internal fun ControlKey(
                 if (status != null) stateDescription = status
                 if (enabled) onClick { press(); release(); true } else disabled()
             }
-            .pointerInput(enabled, repeats) {
+            .pointerInput(enabled) {
                 if (enabled) awaitEachGesture {
                     awaitFirstDown().consume()
                     press()
-                    val repeating = if (repeats) scope.launch {
-                        delay(REPEAT_AFTER_MS)
-                        while (true) { press(); delay(REPEAT_MS) }
-                    } else null
                     try {
                         do { val event = awaitPointerEvent(); event.changes.forEach { it.consume() } } while (event.changes.any { it.pressed })
                     } finally {
-                        repeating?.cancel()
                         release()
                     }
                 }
@@ -234,9 +223,6 @@ internal fun ControlKey(
         Alignment.Center,
     ) { Text(label, color = onColor, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
-
-private const val REPEAT_AFTER_MS = 400L
-private const val REPEAT_MS = 60L
 
 private val modifierLabels = listOf(KeyModifier.CTRL to "Ctrl", KeyModifier.ALT to "Alt", KeyModifier.SHIFT to "Maj", KeyModifier.WINDOWS to "Win")
 

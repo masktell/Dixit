@@ -91,7 +91,7 @@ private fun look(state: ScreenState) = when (state) {
 /**
  * Tout l'écran est le bouton. [onPress] renvoie faux si la dictée n'a pas pu commencer.
  * [newVersion] : version à proposer en haut de l'écran, ou null.
- * [cardConnected] : la souris et le clavier sont proposés, même si la dictée n'est pas prête.
+ * [cardConnected] : l'écran Souris est proposé, même si la dictée n'est pas prête.
  */
 @Composable
 fun MainScreen(
@@ -107,7 +107,6 @@ fun MainScreen(
     onDownload: () -> Unit = {},
     cardConnected: Boolean = false,
     onMouse: () -> Unit = {},
-    onKeyboard: () -> Unit = {},
 ) {
     val look = look(state)
     val color by animateColorAsState(look.color, tween(150), label = "couleur")
@@ -179,9 +178,8 @@ fun MainScreen(
                 awaitEachGesture { awaitFirstDown().consume() }
             } else Modifier
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(guard).padding(16.dp), Arrangement.SpaceEvenly) {
-                if (controls) BottomButton(DixitIcons.Mouse, "Souris", onMouse)
+                if (controls) BottomButton(DixitIcons.Mouse, "Souris et clavier", onMouse)
                 if (state is ScreenState.Ready) BottomButton(DixitIcons.Enter, "Taper Entrée", onEnter)
-                if (controls) BottomButton(DixitIcons.Keyboard, "Clavier", onKeyboard)
             }
         }
 

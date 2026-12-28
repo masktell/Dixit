@@ -1,5 +1,6 @@
 package app.dixit.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -31,16 +36,16 @@ import app.dixit.AppSettings
 import app.dixit.LocalModel
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
+import app.dixit.core.control.PointerFeel
 import app.dixit.core.keyboard.Keyboards
 import app.dixit.core.screen.phrase
-import app.dixit.core.control.PointerFeel
-import app.dixit.core.control.Speed
 import app.dixit.core.speech.ModelCatalog
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private const val KEYS_ADDRESS = "https://elevenlabs.io/app/settings/api-keys"
 private const val MODELS_ADDRESS = "https://huggingface.co/ggerganov/whisper.cpp/tree/main"
@@ -295,19 +300,34 @@ internal fun Confirm(title: String, text: String, action: String, onConfirm: () 
     dismissButton = { TextButton(onClose) { Text("Annuler") } },
 )
 
-private val pointerSpeeds = listOf(Speed.SLOW to "Lente", Speed.MEDIUM to "Moyenne", Speed.FAST to "Rapide")
-
 @Composable
 internal fun MousePage(feel: PointerFeel, change: (PointerFeel) -> Unit) {
-    @Composable
-    fun Speeds(title: String, chosen: Speed, choose: (Speed) -> Unit) = Group(title) {
-        for ((speed, label) in pointerSpeeds) ChoiceEntry(label, null, speed == chosen) { choose(speed) }
+    Group("Vitesses") {
+        SpeedEntry("Curseur, en pavé", feel.pad) { change(feel.copy(pad = it)) }
+        SpeedEntry("Curseur, en l'air", feel.air) { change(feel.copy(air = it)) }
+        SpeedEntry("Roulette", feel.scroll) { change(feel.copy(scroll = it)) }
     }
-    Speeds("Vitesse du pointeur en pavé", feel.pad) { change(feel.copy(pad = it)) }
-    Speeds("Vitesse du pointeur en l'air", feel.air) { change(feel.copy(air = it)) }
-    Speeds("Vitesse de défilement", feel.scroll) { change(feel.copy(scroll = it)) }
-    Group("Sens de défilement") {
+    Group("Sens de la roulette") {
         ChoiceEntry("Le contenu suit le doigt", "Comme sur le téléphone", feel.natural) { change(feel.copy(natural = true)) }
         ChoiceEntry("Sens inverse", "Le contenu va à l'opposé du doigt", !feel.natural) { change(feel.copy(natural = false)) }
+    }
+}
+
+@Composable
+private fun SpeedEntry(title: String, speed: Int, change: (Int) -> Unit) = Column(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+        Text("$speed", style = MaterialTheme.typography.bodyLarge, color = colors.primary)
+    }
+    Slider(
+        speed.toFloat(), { change(it.roundToInt()) }, Modifier.semantics { contentDescription = title },
+        valueRange = 1f..PointerFeel.FASTEST.toFloat(), steps = PointerFeel.FASTEST - 2,
+        colors = SliderDefaults.colors(inactiveTrackColor = colors.primaryContainer),
+    )
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        for (label in listOf("Lente", "Rapide")) Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
 }

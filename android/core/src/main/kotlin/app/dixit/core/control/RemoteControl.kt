@@ -14,16 +14,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.pow
 
-enum class Speed(val factor: Float) { SLOW(0.6f), MEDIUM(1f), FAST(1.7f) }
-
-/** Réglages de la souris. [natural] : le contenu suit le doigt. */
+/** Réglages de la souris. Vitesses de 1 à [FASTEST]. [natural] : le contenu suit le doigt. */
 data class PointerFeel(
-    val pad: Speed = Speed.MEDIUM,
-    val air: Speed = Speed.MEDIUM,
-    val scroll: Speed = Speed.MEDIUM,
+    val pad: Int = USUAL,
+    val air: Int = USUAL,
+    val scroll: Int = USUAL,
     val natural: Boolean = true,
-)
+) {
+    companion object {
+        const val USUAL = 5
+        const val FASTEST = 10
+
+        /** Chaque cran va un quart plus vite que le précédent. */
+        fun factor(speed: Int) = 1.25f.pow(speed - USUAL)
+    }
+}
 
 data class ModifierState(val active: Set<Modifier> = emptySet(), val locked: Set<Modifier> = emptySet())
 
@@ -81,14 +88,14 @@ class RemoteControl(
 
     fun pad(action: PadAction) = when (action) {
         is PadAction.Move -> move(action, feel().pad)
-        is PadAction.Scroll -> scroll(action.vertical, action.horizontal)
         is PadAction.Click -> click(action.button)
         is PadAction.Hold -> button(action.button, action.down)
     }
 
     fun air(move: PadAction.Move) = move(move, feel().air)
 
-    private fun move(move: PadAction.Move, speed: Speed) = pointer.move(move.dx * speed.factor, move.dy * speed.factor)
+    private fun move(move: PadAction.Move, speed: Int) =
+        PointerFeel.factor(speed).let { pointer.move(move.dx * it, move.dy * it) }
 
     fun click(button: Button) {
         button(button, true)
@@ -118,7 +125,7 @@ class RemoteControl(
     /** Bande de défilement : horizontale avec Maj. */
     fun strip(notches: Float) {
         if (!sideways) {
-            if (Modifier.SHIFT !in keys.active) return scroll(notches, 0f)
+            if (Modifier.SHIFT !in keys.active) return scroll(notches)
             sideways = true
             keys.used()
             publish()
@@ -127,19 +134,19 @@ class RemoteControl(
         endScrollLater()
     }
 
-    private fun scroll(vertical: Float, horizontal: Float) {
+    private fun scroll(notches: Float) {
         if (buttons.isEmpty() && carried.isEmpty() && keys.active.isNotEmpty()) {
             carried = keys.active
             keys.used()
             hold()
             publish()
         }
-        turn(vertical, horizontal)
+        turn(notches, 0f)
         endScrollLater()
     }
 
     private fun turn(vertical: Float, horizontal: Float) {
-        val factor = feel().let { if (it.natural) it.scroll.factor else -it.scroll.factor }
+        val factor = feel().let { if (it.natural) PointerFeel.factor(it.scroll) else -PointerFeel.factor(it.scroll) }
         pointer.scroll(vertical * factor, horizontal * factor)
     }
 
