@@ -112,7 +112,7 @@ Deux écrans à part, ouverts depuis le bas de l'écran principal : une icône s
 
 - **Bouton micro :** maintenir pour parler, relâcher pour arrêter, comme sur l'écran principal. Le texte entendu s'affiche dans un bandeau. Le bouton est grisé s'il manque la clé ou le modèle local.
 - **Problème de dictée :** un bandeau orange le signale avec une vibration ; le toucher mène à l'écran orange habituel.
-- **Carte déconnectée :** l'écran l'annonce à la place des commandes, qui reviennent seules à la reconnexion.
+- **Carte déconnectée :** l'écran l'annonce à la place des commandes, qui reviennent seules à la reconnexion. Une dictée en cours continue.
 - **Carte à mettre à jour :** les deux écrans affichent « Mets la carte à jour pour utiliser la souris et le clavier », avec un lien vers le guide. La dictée continue de fonctionner.
 - L'écran reste allumé et en portrait.
 
@@ -271,7 +271,7 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 ### Hésitations
 
 - Réglage **Retirer les hésitations**, dans Dictée, activé au départ, commun aux deux modes.
-- **En ligne :** l'application demande `no_verbatim=true` à ElevenLabs. Les modèles qui transcrivent après la dictée retirent alors aussi les faux départs ; Scribe v3 Live et Scribe v2 Realtime acceptent l'option sans en tenir compte. Un modèle qui la refuse est utilisé sans elle.
+- **En ligne :** l'application demande `no_verbatim=true` à ElevenLabs. Tous les modèles Scribe retirent alors les hésitations, en direct comme après la dictée. Un modèle qui refuse l'option est utilisé sans elle.
 - **Dans tous les cas**, l'application retire elle-même les mots isolés « euh », « heu », « hum », « hmm », « mmh » et leurs formes allongées (« euuuh »), y compris du texte affiché.
 - Les virgules et points de suspension qui entouraient l'hésitation partent avec elle, et la majuscule de début de phrase est rétablie : « Euh, je pense » donne « Je pense » ; « il est, euh, parti » donne « il est parti ».
 - « Ben », « bah », « hein » et « bon » restent : ce sont des mots.
