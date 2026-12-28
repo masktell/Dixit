@@ -12,6 +12,11 @@ object Hesitations {
         RegexOption.IGNORE_CASE,
     )
 
+    /** Espace ou virgule restée devant un point ou une virgule quand l'hésitation a disparu. */
+    private val leftover = Regex("[\\s,]+(?=\\.(?:\\s|$))|\\s+(?=,(?:\\s|$))")
+
+    private fun tidy(text: String) = text.replace(leftover, "").let { if (it.trim() in listOf(".", ",")) "" else it }
+
     fun remove(text: String): String {
         val clean = StringBuilder()
         var from = 0
@@ -38,6 +43,6 @@ object Hesitations {
             }
             from = next
         }
-        return if (from == 0) text else clean.append(text, from, text.length).toString().trim()
+        return tidy(if (from == 0) text else clean.append(text, from, text.length).toString().trim())
     }
 }

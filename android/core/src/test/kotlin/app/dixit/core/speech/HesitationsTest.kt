@@ -27,6 +27,15 @@ class HesitationsTest {
         check("Il est parti. Euh.", "Il est parti.")
         check("Il est, euh", "Il est")
         check("Tu viens, euh ?", "Tu viens ?")
+        check("Il est parti euh .", "Il est parti.")
+    }
+
+    @Test fun `ponctuation laissée par une hésitation déjà retirée`() {
+        check("Il est parti .", "Il est parti.")
+        check("Il est parti, .", "Il est parti.")
+        check("Il est , parti. Oui .", "Il est, parti. Oui.")
+        check(".", "")
+        check("Oui ! Le domaine .fr ?", "Oui ! Le domaine .fr ?")
     }
 
     /** Réponse de Scribe v3 Live sans l'option no_verbatim. */
