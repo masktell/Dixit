@@ -41,6 +41,8 @@ Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente,
 - 🔔 **Signaler les nouvelles versions** : un bandeau apparaît en haut de l'écran, touche « Télécharger ».
 - 💳 **Prévenir quand le crédit est épuisé**, avec un bouton pour recharger.
 
+<img src="docs/images/souris.png" alt="Deux écrans. Souris : Ctrl, Alt, Maj et Win en haut, la roulette à gauche, le pavé à droite, partagé par des pointillés entre clic gauche et clic droit, et le bouton Parler en bas. Clavier ouvert : la même chose en plus petit, avec Éch, Tab, les flèches et le clavier du téléphone." width="420">
+
 ## Comment ça marche ?
 
 Voici le trajet d'une phrase, de ta bouche jusqu'à l'ordinateur :
