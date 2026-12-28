@@ -140,7 +140,7 @@ class MouseScreenTest {
         node("Clavier").performClick()
         rule.waitUntil(5_000) { imeShown() }
         node("Raccourcis").performClick()
-        rule.onNodeWithText("Copier").performClick()
+        rule.onNodeWithText("Alt + Tab").performClick()
         rule.waitUntil(5_000) { imeShown() }
         node("Flèche gauche").assertIsDisplayed()
     }
@@ -250,8 +250,8 @@ class MouseScreenTest {
         state = state.copy(windows = false)
         show()
         node("Raccourcis").performClick()
-        rule.onNodeWithText("Copier").assertIsDisplayed()
-        rule.onNodeWithText("Verrouiller").assertDoesNotExist()
+        rule.onNodeWithText("Alt + Tab").assertIsDisplayed()
+        rule.onNodeWithText("Touche Windows").assertDoesNotExist()
     }
 
     @Test fun probleme_annonce_et_menant_a_l_accueil() {

@@ -160,8 +160,8 @@ class RemoteControlTest {
         b.remote.shortcut(shortcuts.first())
         b.remote.shortcut(shortcuts.last())
         b.pass(500)
-        assertEquals(Keys.press(Key.DELETE, setOf(CTRL, ALT)), b.typed)
-        assertEquals(listOf(16 to 0, 0 to 0), b.holds)
+        assertEquals(shortcuts.first().codes + shortcuts.last().codes, b.typed)
+        assertTrue(b.holds.isEmpty())
     }
 
     @Test fun `quitter relâche tout`() = bench { b ->

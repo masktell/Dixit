@@ -187,8 +187,7 @@ class RemoteControl(
         keys.clear()
         hold()
         publish()
-        shortcut.codes?.let(writer::enqueueKeys)
-        shortcut.button?.let(::click)
+        writer.enqueueKeys(shortcut.codes)
     }
 
     fun tell(message: String) {

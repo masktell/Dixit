@@ -30,7 +30,7 @@ Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente,
 ### Ce qu'il sait faire d'autre
 
 - 🛟 **Ne pas perdre ton texte en silence** : si une phrase déjà transcrite n'a pas pu s'écrire, elle s'affiche en orange avec « Écrire » et « Effacer ».
-- 🖱️ **Servir de souris** : l'écran devient un pavé tactile, ou le curseur suit le téléphone que tu bouges dans l'air. Clics, glisser-déposer, défilement, Ctrl+Alt+Suppr et autres raccourcis compris.
+- 🖱️ **Servir de souris** : l'écran devient un pavé tactile, ou le curseur suit le téléphone que tu bouges dans l'air. Clics, glisser-déposer, défilement, Ctrl+Alt+Suppr et Alt+Tab compris.
 - 🔡 **Servir de clavier** : ce que tu tapes sur le téléphone s'écrit aussitôt sur l'ordinateur, avec les flèches, Échap et F1 à F12.
 - 🎤 **Dicter sans changer d'écran** : la souris, le clavier et le bouton pour parler tiennent sur le même écran.
 - 🤐 **Oublier les « euh »** : les hésitations ne s'écrivent pas.

@@ -129,7 +129,7 @@ Une touche active est colorée. Elle n'est vraiment enfoncée sur l'ordinateur q
 
 #### Menu des raccourcis
 
-Ctrl+Alt+Suppr, copier, couper, coller, annuler, rétablir, tout sélectionner, enregistrer, rechercher, fenêtre suivante (Alt+Tab), fermer la fenêtre (Alt+F4), afficher le bureau (Windows+D), menu Démarrer, verrouiller (Windows+L), gestionnaire des tâches (Ctrl+Maj+Échap), capture d'écran (Windows+Maj+S), page précédente et suivante.
+Trois touches difficiles à faire autrement : Ctrl+Alt+Suppr, Alt+Tab et la touche Windows (menu Démarrer).
 
 Quand la carte est réglée sur un autre système que Windows, ceux propres à Windows sont masqués.
 
