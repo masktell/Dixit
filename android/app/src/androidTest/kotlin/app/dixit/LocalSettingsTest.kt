@@ -49,6 +49,12 @@ class LocalSettingsTest {
         assertNull(store().settings.value.localModel)
     }
 
+    @Test fun affichage_sombre_au_depart_et_choix_garde() {
+        assertTrue(store().settings.value.dark)
+        store().setDark(false)
+        assertFalse(store().settings.value.dark)
+    }
+
     @Test fun fichier_reconnu_refuse_ou_disparu() = runBlocking {
         val uri = write(0x67676d6c, 51866, 1500, 1280, 20, 32, 448, 1280, 20, 4, 128, 2007)
         val model = checkNotNull(files.read(uri))

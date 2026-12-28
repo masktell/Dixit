@@ -1,6 +1,5 @@
 package app.dixit.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -19,9 +18,9 @@ object StateColors {
 }
 
 @Composable
-fun DixitTheme(content: @Composable () -> Unit) {
+fun DixitTheme(dark: Boolean = true, content: @Composable () -> Unit) {
     val colors =
-        if (isSystemInDarkTheme()) darkColorScheme(
+        if (dark) darkColorScheme(
             primary = Color(0xFF9CC4FF), onPrimary = Color(0xFF0D2B52), primaryContainer = Color(0xFF1D3F6E), onPrimaryContainer = Color(0xFFD6E5FB),
             background = Color(0xFF101418), surface = Color(0xFF101418), surfaceContainer = Color(0xFF1C2127), surfaceContainerHigh = Color(0xFF262C33),
             surfaceVariant = Color(0xFF333A43), onSurfaceVariant = Color(0xFFBFC7D1),

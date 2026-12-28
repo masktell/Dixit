@@ -175,6 +175,7 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 - **Mise en route :** tant qu'il manque quelque chose, trois étapes à cocher en haut (clé ou modèle local, carte, clavier), la suivante mise en avant. Ensuite, un bandeau dit si tout est prêt ou ce qu'il faut faire.
 - **Dictée :** mode, clé et modèle d'ElevenLabs ou modèle local, langue.
 - **Ordinateur :** carte, clavier, souris.
+- **Affichage :** sombre ou clair.
 - **Aide :** lien vers le guide d'installation, crédits, version.
 
 | Réglage | Détail | Départ |
@@ -190,6 +191,7 @@ La page d'accueil montre chaque réglage avec sa valeur ; toucher une ligne ouvr
 | Système | Windows ou autre | Windows |
 | Vitesse de frappe | Rapide 24 ms, normale 30 ms, lente 50 ms, très lente 80 ms par touche | Normale |
 | Souris | Vitesses du curseur en pavé, du curseur en l'air et de la roulette, de 1 à 10. Sens de la roulette | 5 ; le contenu suit le doigt |
+| Affichage | Sombre ou clair, pour les paramètres et la souris. L'écran principal garde ses couleurs, qui indiquent l'état | Sombre |
 | Phrase d'essai | Montre le résultat attendu ; s'il est différent, dit quoi changer | |
 
 - L'application s'ouvre toujours sur l'écran principal ; les réglages se font uniquement ici.

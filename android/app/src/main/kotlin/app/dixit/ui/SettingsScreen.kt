@@ -54,6 +54,7 @@ class SettingsActions(
     val setModel: (SpeechModel) -> Unit,
     val setFrench: (Boolean) -> Unit,
     val setClean: (Boolean) -> Unit,
+    val setDark: (Boolean) -> Unit,
     val setFeel: (PointerFeel) -> Unit,
     val pair: suspend () -> PairingResult,
     val forgetCard: () -> Unit,
@@ -173,6 +174,10 @@ private fun Home(
             card?.let { "${Keyboards.byId(it.layout).name} · ${if (it.windows) "Windows" else "Autre système"}" } ?: "Visible quand la carte est connectée",
         ) { open(Page.KEYBOARD) }
         Entry(DixitIcons.Mouse, "Souris", "Vitesse et sens de défilement") { open(Page.MOUSE) }
+    }
+    Group("Affichage") {
+        ChoiceEntry("Sombre", null, settings.dark) { actions.setDark(true) }
+        ChoiceEntry("Clair", null, !settings.dark) { actions.setDark(false) }
     }
     val site = LocalUriHandler.current
     val context = LocalContext.current

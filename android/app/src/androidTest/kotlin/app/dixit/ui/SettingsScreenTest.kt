@@ -34,6 +34,7 @@ import app.dixit.core.control.PointerFeel
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -64,6 +65,7 @@ class SettingsScreenTest {
             setModel = { settings = settings.copy(model = it) },
             setFrench = { settings = settings.copy(french = it) },
             setClean = { settings = settings.copy(clean = it) },
+            setDark = { settings = settings.copy(dark = it) },
             setFeel = { settings = settings.copy(feel = it) },
             pair = { PairingResult.PAIRED },
             forgetCard = { calls += "forget" },
@@ -75,7 +77,7 @@ class SettingsScreenTest {
         val browser = object : UriHandler { override fun openUri(uri: String) { calls += uri } }
         rule.setContent {
             CompositionLocalProvider(LocalUriHandler provides browser) {
-                DixitTheme {
+                DixitTheme(settings.dark) {
                     SettingsScreen(settings, link, card, actions, onBack = { calls += "back" }, modelPresent, modelProblem, localSupported)
                 }
             }
@@ -86,6 +88,20 @@ class SettingsScreenTest {
     private fun tap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
     private fun seen(text: String) = rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     private fun back() = rule.onNodeWithContentDescription("Retour").performClick()
+
+    /** Luminosité du fond de la page, de 0 à 1. */
+    private fun background() = rule.onRoot().captureToImage().asAndroidBitmap().let { android.graphics.Color.luminance(it.getPixel(4, it.height / 2)) }
+
+    @Test fun sombre_au_depart_puis_clair_au_choix() {
+        show(ready)
+        rule.onNodeWithText("Sombre").performScrollTo().assertIsSelected()
+        assertTrue(background() < 0.1f)
+        tap("Clair")
+        rule.onNodeWithText("Clair").assertIsSelected()
+        assertTrue(background() > 0.8f)
+        tap("Sombre")
+        assertTrue(background() < 0.1f)
+    }
 
     @Test fun mise_en_route_jusqu_au_bout() {
         show(AppSettings(), LinkState.NOT_PAIRED, null)

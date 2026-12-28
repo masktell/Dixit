@@ -22,6 +22,8 @@ data class AppSettings(
     val french: Boolean = true,
     /** Retirer les hésitations du texte. */
     val clean: Boolean = true,
+    /** Fond sombre, sinon clair. */
+    val dark: Boolean = true,
     /** Souris en bougeant le téléphone, sinon en glissant le doigt. */
     val airMouse: Boolean = false,
     val feel: PointerFeel = PointerFeel(),
@@ -58,6 +60,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
             },
             french = preferences.getBoolean(FRENCH, true),
             clean = preferences.getBoolean(CLEAN, true),
+            dark = preferences.getBoolean(DARK, true),
             airMouse = preferences.getBoolean(AIR, false),
             feel = PointerFeel(speed(PAD_SPEED), speed(AIR_SPEED), speed(SCROLL_SPEED), preferences.getBoolean(NATURAL, true)),
             cardAddress = preferences.getString(CARD, null),
@@ -110,6 +113,11 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         _settings.value = _settings.value.copy(clean = clean)
     }
 
+    fun setDark(dark: Boolean) {
+        preferences.edit { putBoolean(DARK, dark) }
+        _settings.value = _settings.value.copy(dark = dark)
+    }
+
     fun setAirMouse(air: Boolean) {
         preferences.edit { putBoolean(AIR, air) }
         _settings.value = _settings.value.copy(airMouse = air)
@@ -148,6 +156,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         const val CHECKED = "catalogChecked"
         const val FRENCH = "french"
         const val CLEAN = "clean"
+        const val DARK = "dark"
         const val AIR = "airMouse"
         const val PAD_SPEED = "padSpeedLevel"
         const val AIR_SPEED = "airSpeedLevel"

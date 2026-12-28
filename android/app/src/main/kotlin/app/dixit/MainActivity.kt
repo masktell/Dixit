@@ -12,7 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -79,10 +78,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DixitTheme {
+            val settings by controller.store.settings.collectAsStateWithLifecycle()
+            DixitTheme(settings.dark) {
                 var place by rememberSaveable { mutableStateOf(Place.HOME) }
                 val screen by controller.screen.collectAsStateWithLifecycle()
-                val darkIcons = place != Place.HOME && !isSystemInDarkTheme()
+                val darkIcons = place != Place.HOME && !settings.dark
                 SideEffect {
                     val bars = WindowCompat.getInsetsController(window, window.decorView)
                     bars.isAppearanceLightStatusBars = darkIcons
@@ -91,7 +91,6 @@ class MainActivity : ComponentActivity() {
                 if (place == Place.MOUSE) {
                     Controls(screen, back = { place = Place.HOME })
                 } else if (place == Place.SETTINGS) {
-                    val settings by controller.store.settings.collectAsStateWithLifecycle()
                     val link by controller.link.state.collectAsStateWithLifecycle()
                     val card by controller.cardSettings.collectAsStateWithLifecycle()
                     val modelPresent by controller.modelPresent.collectAsStateWithLifecycle()
@@ -159,6 +158,7 @@ class MainActivity : ComponentActivity() {
             setFrench = controller.store::setFrench,
             setFeel = controller.store::setFeel,
             setClean = controller.store::setClean,
+            setDark = controller.store::setDark,
             pair = controller.link::pair,
             forgetCard = controller.link::forget,
             changeCard = controller::changeCard,
