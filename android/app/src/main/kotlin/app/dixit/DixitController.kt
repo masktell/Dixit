@@ -7,7 +7,9 @@ import app.dixit.core.card.CardSettings
 import app.dixit.core.card.CardWriter
 import app.dixit.core.card.LinkLostException
 import app.dixit.core.card.LinkState
+import app.dixit.core.card.PointerSender
 import app.dixit.core.card.TextPrep
+import app.dixit.core.control.RemoteControl
 import app.dixit.core.dictation.Dictation
 import app.dixit.core.screen.ScreenState
 import app.dixit.core.screen.screenState
@@ -51,6 +53,9 @@ class DixitController(context: Context) {
     )
     val link = BleCardLink(context, store, scope)
     private val writer = CardWriter(link, scope) { random.nextInt(1, Int.MAX_VALUE).toLong() }
+
+    val remote = RemoteControl(writer, PointerSender(link, scope), link, scope, { store.settings.value.feel })
+    val air = AirSensors(context)
 
     private val files = ModelFiles(context.contentResolver)
     private val activities = context.getSystemService(ActivityManager::class.java)
@@ -152,6 +157,8 @@ class DixitController(context: Context) {
     /** Micro coupé aussitôt ; la liaison reste ouverte le temps d'écrire la dernière dictée. */
     fun hidden() {
         dictation.release()
+        remote.leave()
+        air.stop()
         visible.value = false
         leaving?.cancel()
         leaving = scope.launch {
@@ -168,6 +175,22 @@ class DixitController(context: Context) {
     }
 
     fun release() = dictation.release()
+
+    /** Doigts posés sur une commande qui laisse le curseur suivre le téléphone. */
+    private var steering = 0
+
+    fun startAir() {
+        steering = 0
+        air.start { if (steering > 0) remote.air(it) }
+    }
+
+    fun stopAir() = air.stop()
+
+    fun steer(on: Boolean) {
+        steering = (steering + if (on) 1 else -1).coerceAtLeast(0)
+        if (on) air.freeze()
+    }
+
     fun enter() = writer.enqueue("\n")
 
     /** Écrit le texte de l'écran orange. */

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,6 +28,8 @@ import app.dixit.PairingResult
 import app.dixit.SpeechMode
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
+import app.dixit.core.control.PointerFeel
+import app.dixit.core.control.Speed
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
 import org.junit.Assert.assertEquals
@@ -60,6 +63,7 @@ class SettingsScreenTest {
             setModel = { settings = settings.copy(model = it) },
             setFrench = { settings = settings.copy(french = it) },
             setClean = { settings = settings.copy(clean = it) },
+            setFeel = { settings = settings.copy(feel = it) },
             pair = { PairingResult.PAIRED },
             forgetCard = { calls += "forget" },
             changeCard = { card = it },
@@ -119,6 +123,16 @@ class SettingsScreenTest {
         tap("Effacer la clé")
         rule.onNodeWithText("Effacer").performClick()
         assertEquals(listOf("delete"), calls)
+    }
+
+    @Test fun page_souris() {
+        show(ready)
+        tap("Souris")
+        assertEquals(3, rule.onAllNodesWithText("Moyenne").fetchSemanticsNodes().size)
+        rule.onNodeWithText("Le contenu suit le doigt").performScrollTo().assertIsSelected()
+        rule.onAllNodesWithText("Rapide")[1].performScrollTo().performClick()
+        tap("Sens inverse")
+        rule.runOnIdle { assertEquals(PointerFeel(air = Speed.FAST, natural = false), settings.feel) }
     }
 
     @Test fun modele_et_langue() {

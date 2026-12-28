@@ -33,6 +33,8 @@ import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.keyboard.Keyboards
 import app.dixit.core.screen.phrase
+import app.dixit.core.control.PointerFeel
+import app.dixit.core.control.Speed
 import app.dixit.core.speech.ModelCatalog
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
@@ -292,3 +294,20 @@ internal fun Confirm(title: String, text: String, action: String, onConfirm: () 
     confirmButton = { TextButton({ onClose(); onConfirm() }) { Text(action, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) } },
     dismissButton = { TextButton(onClose) { Text("Annuler") } },
 )
+
+private val pointerSpeeds = listOf(Speed.SLOW to "Lente", Speed.MEDIUM to "Moyenne", Speed.FAST to "Rapide")
+
+@Composable
+internal fun MousePage(feel: PointerFeel, change: (PointerFeel) -> Unit) {
+    @Composable
+    fun Speeds(title: String, chosen: Speed, choose: (Speed) -> Unit) = Group(title) {
+        for ((speed, label) in pointerSpeeds) ChoiceEntry(label, null, speed == chosen) { choose(speed) }
+    }
+    Speeds("Vitesse du pointeur en pavé", feel.pad) { change(feel.copy(pad = it)) }
+    Speeds("Vitesse du pointeur en l'air", feel.air) { change(feel.copy(air = it)) }
+    Speeds("Vitesse de défilement", feel.scroll) { change(feel.copy(scroll = it)) }
+    Group("Sens de défilement") {
+        ChoiceEntry("Le contenu suit le doigt", "Comme sur le téléphone", feel.natural) { change(feel.copy(natural = true)) }
+        ChoiceEntry("Sens inverse", "Le contenu va à l'opposé du doigt", !feel.natural) { change(feel.copy(natural = false)) }
+    }
+}

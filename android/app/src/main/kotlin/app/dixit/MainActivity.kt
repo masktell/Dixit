@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,13 +22,23 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.dixit.core.card.LinkState
+import app.dixit.core.screen.ScreenState
 import app.dixit.core.update.Release
+import app.dixit.ui.ControlActions
+import app.dixit.ui.ControlState
+import app.dixit.ui.KeyboardActions
+import app.dixit.ui.KeyboardScreen
+import app.dixit.ui.MouseActions
+import app.dixit.ui.MouseScreen
 import app.dixit.ui.DixitTheme
 import app.dixit.ui.MainScreen
 import app.dixit.ui.PermissionDialog
 import app.dixit.ui.SettingsActions
 import app.dixit.ui.SettingsScreen
 import kotlinx.coroutines.launch
+
+private enum class Place { HOME, SETTINGS, MOUSE, KEYBOARD }
 
 class MainActivity : ComponentActivity() {
     private val controller get() = (application as DixitApplication).controller
@@ -71,24 +82,27 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DixitTheme {
-                var settingsOpen by rememberSaveable { mutableStateOf(false) }
+                var place by rememberSaveable { mutableStateOf(Place.HOME) }
                 val screen by controller.screen.collectAsStateWithLifecycle()
-                val darkIcons = settingsOpen && !isSystemInDarkTheme()
+                val darkIcons = place != Place.HOME && !isSystemInDarkTheme()
                 SideEffect {
                     val bars = WindowCompat.getInsetsController(window, window.decorView)
                     bars.isAppearanceLightStatusBars = darkIcons
                     bars.isAppearanceLightNavigationBars = darkIcons
                 }
-                if (settingsOpen) {
+                if (place == Place.MOUSE || place == Place.KEYBOARD) {
+                    Controls(screen, place, go = { place = it })
+                } else if (place == Place.SETTINGS) {
                     val settings by controller.store.settings.collectAsStateWithLifecycle()
                     val link by controller.link.state.collectAsStateWithLifecycle()
                     val card by controller.cardSettings.collectAsStateWithLifecycle()
                     val modelPresent by controller.modelPresent.collectAsStateWithLifecycle()
                     SettingsScreen(
-                        settings, link, card, settingsActions, onBack = { settingsOpen = false; modelProblem = null },
+                        settings, link, card, settingsActions, onBack = { place = Place.HOME; modelProblem = null },
                         modelPresent, modelProblem,
                     )
                 } else {
+                    val link by controller.link.state.collectAsStateWithLifecycle()
                     val newVersion by controller.update.version.collectAsStateWithLifecycle()
                     MainScreen(
                         screen,
@@ -97,16 +111,46 @@ class MainActivity : ComponentActivity() {
                         onEnter = controller::enter,
                         onWrite = controller::write,
                         onDiscard = controller::discard,
-                        onSettings = { settingsOpen = true },
+                        onSettings = { place = Place.SETTINGS },
                         onBluetooth = { withBluetooth(controller.link::start) },
                         newVersion = newVersion,
                         onDownload = ::downloadUpdate,
+                        cardConnected = link == LinkState.CONNECTED,
+                        onMouse = { place = Place.MOUSE },
+                        onKeyboard = { place = Place.KEYBOARD },
                     )
                 }
                 refused?.let { reason ->
                     PermissionDialog(reason, onSettings = { refused = null; openAndroidSettings() }, onClose = { refused = null })
                 }
             }
+        }
+    }
+
+    /** Souris ou clavier de l'ordinateur. */
+    @Composable
+    private fun Controls(screen: ScreenState, place: Place, go: (Place) -> Unit) {
+        val remote = controller.remote
+        val controls by controller.link.controls.collectAsStateWithLifecycle()
+        val modifiers by remote.modifiers.collectAsStateWithLifecycle()
+        val notice by remote.notice.collectAsStateWithLifecycle()
+        val card by controller.cardSettings.collectAsStateWithLifecycle()
+        val settings by controller.store.settings.collectAsStateWithLifecycle()
+        val state = ControlState(screen, controls, modifiers, notice, windows = card?.windows != false)
+        val common = ControlActions(
+            enter = remote::enter, leave = remote::leave, modifier = remote::modifier, shortcut = remote::shortcut,
+            press = ::press, release = controller::release, back = { go(Place.HOME) },
+        )
+        if (place == Place.KEYBOARD) {
+            KeyboardScreen(state, common, KeyboardActions(remote::text, remote::key) { remote.tell("Un ordinateur ne peut pas recevoir ce caractère") })
+        } else {
+            MouseScreen(
+                state, settings.airMouse, controller.air.available, common,
+                MouseActions(
+                    pad = remote::pad, button = remote::button, strip = remote::strip, setAir = controller.store::setAirMouse,
+                    keyboard = { go(Place.KEYBOARD) }, startAir = controller::startAir, stopAir = controller::stopAir, steer = controller::steer,
+                ),
+            )
         }
     }
 
@@ -119,6 +163,7 @@ class MainActivity : ComponentActivity() {
             forgetModel = controller::forgetModel,
             setModel = controller.store::setModel,
             setFrench = controller.store::setFrench,
+            setFeel = controller.store::setFeel,
             setClean = controller.store::setClean,
             pair = controller.link::pair,
             forgetCard = controller.link::forget,

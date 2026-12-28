@@ -91,6 +91,7 @@ private fun look(state: ScreenState) = when (state) {
 /**
  * Tout l'écran est le bouton. [onPress] renvoie faux si la dictée n'a pas pu commencer.
  * [newVersion] : version à proposer en haut de l'écran, ou null.
+ * [cardConnected] : la souris et le clavier sont proposés, même si la dictée n'est pas prête.
  */
 @Composable
 fun MainScreen(
@@ -104,6 +105,9 @@ fun MainScreen(
     onBluetooth: () -> Unit,
     newVersion: String? = null,
     onDownload: () -> Unit = {},
+    cardConnected: Boolean = false,
+    onMouse: () -> Unit = {},
+    onKeyboard: () -> Unit = {},
 ) {
     val look = look(state)
     val color by animateColorAsState(look.color, tween(150), label = "couleur")
@@ -169,8 +173,11 @@ fun MainScreen(
                     Icon(DixitIcons.Settings, "Paramètres", Modifier.size(28.dp), tint = Color.White)
                 }
             }
-            if (state is ScreenState.Ready) IconButton(onEnter, Modifier.align(Alignment.BottomCenter).padding(16.dp).size(72.dp)) {
-                Icon(DixitIcons.Enter, "Taper Entrée", Modifier.size(36.dp), tint = Color.White)
+            val controls = cardConnected && (state is ScreenState.Ready || state is ScreenState.NotReady)
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), Arrangement.SpaceEvenly) {
+                if (controls) BottomButton(DixitIcons.Mouse, "Souris", onMouse)
+                if (state is ScreenState.Ready) BottomButton(DixitIcons.Enter, "Taper Entrée", onEnter)
+                if (controls) BottomButton(DixitIcons.Keyboard, "Clavier", onKeyboard)
             }
         }
 
@@ -194,6 +201,11 @@ fun MainScreen(
             if (state is ScreenState.Listening) Heard(state.heard, Modifier.weight(1f, fill = false))
         }
     }
+}
+
+@Composable
+private fun BottomButton(icon: ImageVector, description: String, onClick: () -> Unit) = IconButton(onClick, Modifier.size(72.dp)) {
+    Icon(icon, description, Modifier.size(36.dp), tint = Color.White)
 }
 
 private const val RECHARGE_ADDRESS = "https://elevenlabs.io/app/subscription"

@@ -23,6 +23,10 @@ object DixitIcons {
     val Enter = icon("M19,6v5H6.8l3.6,-3.6L9,6l-6,6l6,6l1.4,-1.4L6.8,13H21V6z")
     val Back = icon("M20,11H7.8l5.6,-5.6L12,4l-8,8l8,8l1.4,-1.4L7.8,13H20z")
 
+    val Mouse = icon("M12,2a7,7 0 0 0 -7,7v6a7,7 0 0 0 14,0V9a7,7 0 0 0 -7,-7zM11,4.1V10H7V9a5,5 0 0 1 4,-4.9zM17,10h-4V4.1A5,5 0 0 1 17,9zM12,20a5,5 0 0 1 -5,-5v-3h10v3a5,5 0 0 1 -5,5z")
+    val Shortcuts = icon("M13,2L4,14h6l-1,8l9,-12h-6z")
+    val Scroll = icon("M12,3l5,5h-3.5v8H17l-5,5l-5,-5h3.5V8H7z")
+
     val Next = icon("M9.4,18L8,16.6l4.6,-4.6L8,7.4L9.4,6l6,6z")
     val Check = icon("M9,16.2L4.8,12l-1.4,1.4L9,19L21,7l-1.4,-1.4z")
     val Open = icon("M19,19H5V5h7V3H5a2,2 0 0 0 -2,2v14a2,2 0 0 0 2,2h14a2,2 0 0 0 2,-2v-7h-2zM14,3v2h3.6l-9.8,9.8l1.4,1.4L19,6.4V10h2V3z")

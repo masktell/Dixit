@@ -29,6 +29,12 @@ class HesitationsTest {
         check("Tu viens, euh ?", "Tu viens ?")
     }
 
+    /** Réponse de Scribe v3 Live, qui accepte no_verbatim sans en tenir compte. */
+    @Test fun `texte reçu d'ElevenLabs`() = check(
+        "Euh, je pense, euh, que le train arrive à midi. Il faudra, euh, prendre un taxi. Hum, on se retrouve devant la gare.",
+        "Je pense que le train arrive à midi. Il faudra prendre un taxi. On se retrouve devant la gare.",
+    )
+
     @Test fun `phrase faite d'une hésitation`() {
         check("Oui. Hum... Je viens.", "Oui. Je viens.")
         check("Euh... Hmm.", "")

@@ -2,6 +2,8 @@ package app.dixit
 
 import android.content.Context
 import androidx.core.content.edit
+import app.dixit.core.control.PointerFeel
+import app.dixit.core.control.Speed
 import app.dixit.core.screen.Missing
 import app.dixit.core.speech.ModelCatalog
 import app.dixit.core.speech.SpeechModel
@@ -21,6 +23,9 @@ data class AppSettings(
     val french: Boolean = true,
     /** Retirer les hésitations du texte. */
     val clean: Boolean = true,
+    /** Souris en bougeant le téléphone, sinon en glissant le doigt. */
+    val airMouse: Boolean = false,
+    val feel: PointerFeel = PointerFeel(),
     val cardAddress: String? = null,
     /** La phrase d'essai s'est écrite correctement sur l'ordinateur. */
     val keyboardChecked: Boolean = false,
@@ -54,10 +59,14 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
             },
             french = preferences.getBoolean(FRENCH, true),
             clean = preferences.getBoolean(CLEAN, true),
+            airMouse = preferences.getBoolean(AIR, false),
+            feel = PointerFeel(speed(PAD_SPEED), speed(AIR_SPEED), speed(SCROLL_SPEED), preferences.getBoolean(NATURAL, true)),
             cardAddress = preferences.getString(CARD, null),
             keyboardChecked = preferences.getBoolean(KEYBOARD, false),
         )
     }
+
+    private fun speed(name: String) = Speed.entries.find { it.name == preferences.getString(name, null) } ?: Speed.MEDIUM
 
     fun setApiKey(key: String?) {
         val sealed = key?.let(secrets::encrypt)
@@ -102,6 +111,18 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         _settings.value = _settings.value.copy(clean = clean)
     }
 
+    fun setAirMouse(air: Boolean) {
+        preferences.edit { putBoolean(AIR, air) }
+        _settings.value = _settings.value.copy(airMouse = air)
+    }
+
+    fun setFeel(feel: PointerFeel) {
+        preferences.edit {
+            putString(PAD_SPEED, feel.pad.name).putString(AIR_SPEED, feel.air.name).putString(SCROLL_SPEED, feel.scroll.name).putBoolean(NATURAL, feel.natural)
+        }
+        _settings.value = _settings.value.copy(feel = feel)
+    }
+
     fun setCardAddress(address: String?) {
         preferences.edit { putString(CARD, address) }
         _settings.value = _settings.value.copy(cardAddress = address)
@@ -128,6 +149,11 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         const val CHECKED = "catalogChecked"
         const val FRENCH = "french"
         const val CLEAN = "clean"
+        const val AIR = "airMouse"
+        const val PAD_SPEED = "padSpeed"
+        const val AIR_SPEED = "airSpeed"
+        const val SCROLL_SPEED = "scrollSpeed"
+        const val NATURAL = "naturalScroll"
         const val CARD = "cardAddress"
         const val KEYBOARD = "keyboardChecked"
         const val PUBLISHED = "publishedVersion"

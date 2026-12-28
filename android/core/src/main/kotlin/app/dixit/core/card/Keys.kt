@@ -27,5 +27,20 @@ object Keys {
     fun character(character: String, modifiers: Set<Modifier>): String =
         if (modifiers.isEmpty()) character else Character.toString(PREFIXES + bits(modifiers)) + character
 
+    /** Première touche ou premier caractère de [codes] avec ces modificateurs. */
+    fun modified(codes: String, modifiers: Set<Modifier>): String {
+        if (codes.isEmpty() || modifiers.isEmpty()) return codes
+        val point = codes.codePointAt(0)
+        val rest = codes.substring(Character.charCount(point))
+        return rest.let {
+            when {
+                point == '\n'.code -> press(Key.ENTER, modifiers)
+                point == '\t'.code -> press(Key.TAB, modifiers)
+                point >= KEYS -> Character.toString(point or (bits(modifiers) shl 8))
+                else -> character(Character.toString(point), modifiers)
+            } + it
+        }
+    }
+
     fun isPrefix(point: Int) = point in PREFIXES..PREFIXES + 0xFF
 }

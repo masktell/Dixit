@@ -102,7 +102,8 @@ class FakeCard(scope: CoroutineScope) : CardLink {
         delay(if (reply) 2 else 1)
     }
 
-    override fun fast(on: Boolean) = Unit
+    val speeds = mutableListOf<Boolean>()
+    override fun fast(on: Boolean) { speeds += on }
     override suspend fun readStatus(): CardStatus { delay(10); checkLink(); return current() }
     override suspend fun readSettings() = CardSettings()
     override suspend fun writeSettings(settings: CardSettings) = settings

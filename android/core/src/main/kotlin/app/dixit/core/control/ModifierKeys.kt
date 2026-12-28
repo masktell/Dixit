@@ -18,6 +18,9 @@ class ModifierKeys {
     private val states = Modifier.entries.associateWith { State() }
 
     val active: Set<Modifier> get() = states.filterValues { it.pressed || it.armed || it.locked }.keys
+
+    /** À enfoncer vraiment sur l'ordinateur : un simple appui sur Alt ou Windows y ouvrirait un menu. */
+    val engaged: Set<Modifier> get() = states.filterValues { it.locked || it.pressed && it.usedWhileDown }.keys
     val locked: Set<Modifier> get() = states.filterValues { it.locked }.keys
 
     fun down(modifier: Modifier, now: Long) = with(states.getValue(modifier)) {

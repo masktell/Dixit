@@ -37,6 +37,7 @@ import app.dixit.SpeechMode
 import app.dixit.core.card.CardSettings
 import app.dixit.core.card.LinkState
 import app.dixit.core.keyboard.Keyboards
+import app.dixit.core.control.PointerFeel
 import app.dixit.core.speech.SpeechModel
 import app.dixit.core.speech.SpeechProblem
 import app.dixit.core.speech.localWaitSeconds
@@ -53,6 +54,7 @@ class SettingsActions(
     val setModel: (SpeechModel) -> Unit,
     val setFrench: (Boolean) -> Unit,
     val setClean: (Boolean) -> Unit,
+    val setFeel: (PointerFeel) -> Unit,
     val pair: suspend () -> PairingResult,
     val forgetCard: () -> Unit,
     val changeCard: (CardSettings) -> Unit,
@@ -64,7 +66,7 @@ class SettingsActions(
 
 private enum class Page(val title: String) {
     HOME("Paramètres"), KEY("Clé ElevenLabs"), MODEL("Modèle de transcription"), LOCAL_MODEL("Modèle local"),
-    CARD("Carte Dixit"), KEYBOARD("Clavier de l'ordinateur"), CREDITS("Crédits"),
+    CARD("Carte Dixit"), KEYBOARD("Clavier de l'ordinateur"), MOUSE("Souris"), CREDITS("Crédits"),
 }
 
 private const val GUIDE_ADDRESS = "https://masktell.github.io/Dixit/"
@@ -113,6 +115,7 @@ fun SettingsScreen(
                     Page.CREDITS -> CreditsPage()
                     Page.CARD -> CardPage(link, settings.cardAddress != null, actions)
                     Page.KEYBOARD -> KeyboardPage(card, actions)
+                    Page.MOUSE -> MousePage(settings.feel, actions.setFeel)
                 }
             }
         }
@@ -169,6 +172,7 @@ private fun Home(
             DixitIcons.Keyboard, "Clavier de l'ordinateur",
             card?.let { "${Keyboards.byId(it.layout).name} · ${if (it.windows) "Windows" else "Autre système"}" } ?: "Visible quand la carte est connectée",
         ) { open(Page.KEYBOARD) }
+        Entry(DixitIcons.Mouse, "Souris", "Vitesse et sens de défilement") { open(Page.MOUSE) }
     }
     val site = LocalUriHandler.current
     val context = LocalContext.current

@@ -39,6 +39,7 @@ class MainScreenTest {
     private var allowed = true
     private var newVersion by mutableStateOf<String?>(null)
     private var inset = 0
+    private var connected by mutableStateOf(false)
 
     private fun show(first: ScreenState = ScreenState.Ready(false)) {
         state = first
@@ -56,6 +57,7 @@ class MainScreenTest {
                 onDiscard = { calls += "discard" }, onSettings = { calls += "settings" },
                 onBluetooth = { calls += "bluetooth" },
                 newVersion = newVersion, onDownload = { calls += "download" },
+                cardConnected = connected, onMouse = { calls += "mouse" }, onKeyboard = { calls += "keyboard" },
             )
         }
     }
@@ -114,6 +116,22 @@ class MainScreenTest {
         rule.onNodeWithContentDescription("Paramètres").performClick()
         rule.onNodeWithContentDescription("Taper Entrée").performClick()
         expect("settings", "enter")
+    }
+
+    @Test fun souris_et_clavier_si_la_carte_est_connectee() {
+        show()
+        rule.onNodeWithContentDescription("Souris").assertDoesNotExist()
+        connected = true
+        rule.onNodeWithContentDescription("Souris").performClick()
+        rule.onNodeWithContentDescription("Clavier").performClick()
+        expect("mouse", "keyboard")
+        state = ScreenState.NotReady(Missing.KEY)
+        rule.onNodeWithContentDescription("Souris").assertIsDisplayed()
+        state = ScreenState.Ready(false)
+        touch { down(center) }
+        rule.onNodeWithContentDescription("Clavier").assertDoesNotExist()
+        touch { up() }
+        expect("mouse", "keyboard", "press", "release")
     }
 
     @Test fun nouvelle_version_proposee_sans_gener_la_dictee() {
