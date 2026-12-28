@@ -52,6 +52,7 @@ class SettingsActions(
     val forgetModel: () -> Unit,
     val setModel: (SpeechModel) -> Unit,
     val setFrench: (Boolean) -> Unit,
+    val setClean: (Boolean) -> Unit,
     val pair: suspend () -> PairingResult,
     val forgetCard: () -> Unit,
     val changeCard: (CardSettings) -> Unit,
@@ -156,6 +157,10 @@ private fun Home(
             DixitIcons.Language, "Toujours en français", if (settings.french) "Meilleur résultat si tu ne dictes qu'en français" else if (local) "La langue est reconnue, mais l'attente est plus longue"
             else "La langue est reconnue automatiquement",
             settings.french, actions.setFrench,
+        )
+        SwitchEntry(
+            DixitIcons.Pencil, "Retirer les hésitations", if (settings.clean) "Les « euh » et « hum » ne s'écrivent pas" else "Les « euh » et « hum » s'écrivent",
+            settings.clean, actions.setClean,
         )
     }
     Group("Ordinateur") {

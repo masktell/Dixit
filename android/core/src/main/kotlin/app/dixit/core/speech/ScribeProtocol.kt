@@ -15,6 +15,9 @@ object ScribeProtocol {
     private const val ADDRESS = "wss://api.elevenlabs.io/v1/speech-to-text/realtime"
     const val RECORDING_ADDRESS = "https://api.elevenlabs.io/v1/speech-to-text"
 
+    /** Option qui retire les hésitations et les faux départs. */
+    private const val CLEAN = "no_verbatim"
+
     /** Tiret qu'ElevenLabs ajoute à un mot interrompu. */
     private val cutWord = Regex("(?<=\\p{L})-$")
 
@@ -27,6 +30,7 @@ object ScribeProtocol {
         append(ADDRESS).append("?model_id=").append(config.model.id)
         append("&audio_format=pcm_16000&commit_strategy=manual")
         if (config.french) append("&language_code=fr")
+        if (config.clean) append("&$CLEAN=true")
     }
 
     fun audioMessage(pcm: ByteArray, commit: Boolean): String = buildJsonObject {
@@ -42,6 +46,7 @@ object ScribeProtocol {
         put("file_format", "pcm_s16le_16")
         put("tag_audio_events", "false")  // sinon « (rires) » serait tapé
         if (config.french) put("language_code", "fr")
+        if (config.clean) put(CLEAN, "true")
     }
 
     fun parseRecording(httpCode: Int, body: String): SpeechEvent {
@@ -57,6 +62,9 @@ object ScribeProtocol {
         code == 401 || code == 403 -> SpeechProblem.KEY_REFUSED
         else -> SpeechProblem.NOT_RESPONDING
     }
+
+    /** Vrai si [answer] refuse l'option qui retire les hésitations. */
+    fun refusesCleaning(answer: String) = CLEAN in answer
 
     private fun saysNoCredit(answer: String) = noCredit.any { it in answer }
 

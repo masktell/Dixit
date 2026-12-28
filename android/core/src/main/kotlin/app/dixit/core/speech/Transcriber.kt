@@ -2,9 +2,10 @@ package app.dixit.core.speech
 
 import kotlinx.coroutines.flow.Flow
 
-data class SpeechConfig(val apiKey: String, val model: SpeechModel, val french: Boolean) {
+/** [clean] : retirer les hésitations du texte. */
+data class SpeechConfig(val apiKey: String, val model: SpeechModel, val french: Boolean, val clean: Boolean = false) {
     /** Sans la clé, pour qu'elle n'arrive jamais dans un journal. */
-    override fun toString() = "SpeechConfig(model=$model, french=$french)"
+    override fun toString() = "SpeechConfig(model=$model, french=$french, clean=$clean)"
 }
 
 enum class SpeechProblem { NO_INTERNET, KEY_REFUSED, NO_CREDIT, NOT_RESPONDING, LOCAL_FAILED }

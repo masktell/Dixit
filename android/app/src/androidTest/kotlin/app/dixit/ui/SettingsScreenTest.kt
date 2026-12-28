@@ -59,6 +59,7 @@ class SettingsScreenTest {
             forgetModel = { settings = settings.copy(localModel = null) },
             setModel = { settings = settings.copy(model = it) },
             setFrench = { settings = settings.copy(french = it) },
+            setClean = { settings = settings.copy(clean = it) },
             pair = { PairingResult.PAIRED },
             forgetCard = { calls += "forget" },
             changeCard = { card = it },
@@ -124,6 +125,8 @@ class SettingsScreenTest {
         show(ready)
         tap("Toujours en français")
         assertEquals(false, settings.french)
+        tap("Retirer les hésitations")
+        assertEquals(false, settings.clean)
         tap("Modèle de transcription")
         for (model in settings.catalog.models) seen(model.name)
         tap("Scribe v2 Realtime")

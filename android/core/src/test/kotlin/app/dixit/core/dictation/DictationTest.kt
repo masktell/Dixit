@@ -64,11 +64,12 @@ class DictationTest {
         val models = mutableListOf<SpeechModel>()
         val written = mutableListOf<String>()
         var model = SpeechModel.V3_LIVE
+        var clean = false
         val dictation = Dictation(
             mic,
             object : Transcriber { override fun open(config: SpeechConfig) = FakeSession().also { sessions += it; models += config.model } },
             test.backgroundScope,
-            { SpeechConfig("k", model, true) },
+            { SpeechConfig("k", model, true, clean) },
             { written += it },
         )
         val state get() = dictation.state.value
@@ -405,5 +406,67 @@ class DictationTest {
         startReady(); sessions[0].say(SpeechEvent.Failed(SpeechProblem.NO_INTERNET)); pass(1)
         dictation.release(); dictation.press(); pass(1000)
         assertFalse(state.listening)
+    }
+
+    @Test fun `hésitation retirée du texte écrit et affiché`() = bench {
+        clean = true
+        startReady()
+        sessions[0].say(SpeechEvent.Partial("Euh, je pense, euh"))
+        pass(1)
+        assertEquals("Je pense", state.heard)
+        dictation.release()
+        pass(1)
+        sessions[0].say(SpeechEvent.Final("Euh, je pense, euh, venir."))
+        pass(2_000)
+        assertEquals(listOf("Je pense venir. "), written)
+    }
+
+    @Test fun `phrase écrite avec un euh, texte définitif qui le contient, suite écrite une seule fois`() = bench {
+        clean = true
+        startReady()
+        repeat(2) { sessions[0].say(SpeechEvent.Partial("Euh, je pense, euh, venir. Et toi")); pass(100) }
+        assertEquals(listOf("Je pense venir. "), written)
+        dictation.release()
+        pass(1)
+        sessions[0].say(SpeechEvent.Final("Euh, je pense, euh, venir. Et toi, euh, demain ?"))
+        pass(2_000)
+        assertEquals("Je pense venir. Et toi demain ? ", written.joinToString(""))
+    }
+
+    @Test fun `dictée faite d'un euh, rien d'écrit, aucun problème`() = bench {
+        clean = true
+        startReady()
+        dictation.release()
+        pass(1)
+        sessions[0].say(SpeechEvent.Final("Euh."))
+        pass(2_000)
+        assertTrue(written.isEmpty())
+        assertNull(state.problem)
+        assertFalse(state.finishing)
+    }
+
+    @Test fun `réglage coupé, hésitation écrite`() = bench {
+        startReady()
+        dictation.release()
+        pass(1)
+        sessions[0].say(SpeechEvent.Final("Euh, oui."))
+        pass(2_000)
+        assertEquals(listOf("Euh, oui. "), written)
+    }
+
+    @Test fun `texte de l'écran orange sans hésitation`() = bench {
+        clean = true
+        startReady()
+        sessions[0].say(SpeechEvent.Partial("Euh, je pense"), SpeechEvent.Failed(SpeechProblem.NO_INTERNET))
+        pass(1)
+        assertEquals("Je pense", state.unheardText)
+    }
+
+    @Test fun `un euh resté sans réponse n'est pas un texte à récupérer`() = bench {
+        clean = true
+        startReady()
+        sessions[0].say(SpeechEvent.Partial("Euh"), SpeechEvent.Failed(SpeechProblem.NO_INTERNET))
+        pass(1)
+        assertNull(state.unheardText)
     }
 }

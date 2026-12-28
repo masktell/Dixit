@@ -31,6 +31,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketException
 import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /** Transcription par ElevenLabs, en direct ou après la dictée selon le modèle. */
@@ -39,6 +40,18 @@ class ScribeTranscriber(
 ) : Transcriber {
     private val recordingClient = client.newBuilder()
         .callTimeout(55, TimeUnit.SECONDS).readTimeout(55, TimeUnit.SECONDS).writeTimeout(55, TimeUnit.SECONDS).build()
+
+    /** Modèles qui refusent l'option qui retire les hésitations : ils sont utilisés sans elle. */
+    private val withoutCleaning: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private fun accepted(config: SpeechConfig) = if (config.model.id in withoutCleaning) config.copy(clean = false) else config
+
+    /** Vrai si [answer] refuse l'option demandée par [config] : à recommencer avec [accepted]. */
+    private fun refusesCleaning(config: SpeechConfig, answer: String): Boolean {
+        if (!config.clean || !ScribeProtocol.refusesCleaning(answer)) return false
+        withoutCleaning += config.model.id
+        return true
+    }
 
     override fun open(config: SpeechConfig): SpeechSession =
         if (config.model.live) LiveSession(config) else RecordingSession(config)
@@ -114,22 +127,30 @@ class ScribeTranscriber(
         private val received = Channel<SpeechEvent>(Channel.UNLIMITED).apply { trySend(SpeechEvent.Ready) }
         override val events = received.consumeAsFlow()
         private val sound = ByteArrayOutputStream()
-        private var call: Call? = null
+        @Volatile private var call: Call? = null
+        @Volatile private var closed = false
 
         override fun send(pcm: ByteArray, commit: Boolean) {
             sound.write(pcm)
             if (!commit) return
             if (sound.size() < ScribeProtocol.MIN_RECORDING_BYTES) return finish(SpeechEvent.NothingLeft)
+            post(accepted(config))
+        }
+
+        private fun post(config: SpeechConfig) {
             call = recordingClient.newCall(recordingRequest(config, sound.toByteArray())).also {
+                if (closed) return
                 it.enqueue(object : Callback {
                     override fun onFailure(call: Call, e: IOException) = finish(SpeechEvent.Failed(connectionProblem(e, null)))
-                    override fun onResponse(call: Call, response: Response) = finish(
-                        try {
-                            response.use { ScribeProtocol.parseRecording(it.code, it.body.string()) }
+                    override fun onResponse(call: Call, response: Response) {
+                        val answer = try {
+                            response.use { it.body.string() }
                         } catch (e: IOException) {
-                            SpeechEvent.Failed(connectionProblem(e, null))
-                        },
-                    )
+                            return finish(SpeechEvent.Failed(connectionProblem(e, null)))
+                        }
+                        if (response.code != 200 && refusesCleaning(config, answer)) post(accepted(config))
+                        else finish(ScribeProtocol.parseRecording(response.code, answer))
+                    }
                 })
             }
         }
@@ -139,40 +160,69 @@ class ScribeTranscriber(
             received.close()
         }
 
-        override fun close() { call?.cancel() }
+        override fun close() {
+            closed = true
+            call?.cancel()
+        }
     }
 
-    private inner class LiveSession(config: SpeechConfig) : WebSocketListener(), SpeechSession {
+    private inner class LiveSession(config: SpeechConfig) : SpeechSession {
         private val received = Channel<SpeechEvent>(Channel.UNLIMITED)
         override val events = received.consumeAsFlow()
-        @Volatile private var opened = false
+        @Volatile private var closed = false
+        @Volatile private var connection = Connection(accepted(config))
 
-        private val socket = client.newWebSocket(
-            Request.Builder().url(ScribeProtocol.url(config)).header("xi-api-key", config.apiKey).build(), this,
-        )
+        private inner class Connection(private val config: SpeechConfig) : WebSocketListener() {
+            @Volatile private var opened = false
+            private var ready = false
+            private var replaced = false
 
-        override fun onOpen(webSocket: WebSocket, response: Response) { opened = true }
+            private val socket = client.newWebSocket(
+                Request.Builder().url(ScribeProtocol.url(config)).header("xi-api-key", config.apiKey).build(), this,
+            )
 
-        override fun onMessage(webSocket: WebSocket, text: String) {
-            ScribeProtocol.parse(text)?.let { received.trySend(it) }
+            /** Recommence sans l'option qu'ElevenLabs vient de refuser. Faux si [answer] dit autre chose. */
+            private fun retry(webSocket: WebSocket, answer: String): Boolean {
+                if (replaced) return true
+                if (ready || closed || !refusesCleaning(config, answer)) return false
+                replaced = true
+                webSocket.cancel()
+                connection = Connection(accepted(config))
+                if (closed) connection.close()
+                return true
+            }
+
+            override fun onOpen(webSocket: WebSocket, response: Response) { opened = true }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (retry(webSocket, text)) return
+                val event = ScribeProtocol.parse(text) ?: return
+                if (event == SpeechEvent.Ready) ready = true
+                received.trySend(event)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                if (retry(webSocket, reason)) return
+                webSocket.close(1000, null)
+                received.close()
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                val answer = runCatching { response?.body?.string() }.getOrNull().orEmpty()
+                if (retry(webSocket, answer)) return
+                received.trySend(SpeechEvent.Failed(connectionProblem(t, response?.code, answer)))
+                received.close()
+            }
+
+            fun send(message: String) { socket.send(message) }
+            fun close() { if (opened) socket.close(1000, null) else socket.cancel() }
         }
 
-        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-            webSocket.close(1000, null)
-            received.close()
-        }
-
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            received.trySend(SpeechEvent.Failed(connectionProblem(t, response?.code, runCatching { response?.body?.string() }.getOrNull().orEmpty())))
-            received.close()
-        }
-
-        override fun send(pcm: ByteArray, commit: Boolean) {
-            socket.send(ScribeProtocol.audioMessage(pcm, commit))
-        }
+        override fun send(pcm: ByteArray, commit: Boolean) = connection.send(ScribeProtocol.audioMessage(pcm, commit))
 
         override fun close() {
-            if (opened) socket.close(1000, null) else socket.cancel()
+            closed = true
+            connection.close()
         }
     }
 

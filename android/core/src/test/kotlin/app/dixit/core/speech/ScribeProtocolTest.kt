@@ -33,6 +33,14 @@ class ScribeProtocolTest {
         assertFalse("language_code" in url)
     }
 
+    @Test fun `hésitations à retirer, demandé à ElevenLabs`() {
+        val config = SpeechConfig("k", SpeechModel.V3_LIVE, french = true, clean = true)
+        assertTrue("&no_verbatim=true" in ScribeProtocol.url(config))
+        assertEquals("true", ScribeProtocol.recordingFields(config)["no_verbatim"])
+        assertFalse("no_verbatim" in ScribeProtocol.url(config.copy(clean = false)))
+        assertFalse("no_verbatim" in ScribeProtocol.recordingFields(config.copy(clean = false)))
+    }
+
     @Test fun `la configuration ne montre jamais la clé`() {
         assertFalse("secret" in SpeechConfig("secret", SpeechModel.V3_LIVE, true).toString())
     }

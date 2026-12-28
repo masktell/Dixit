@@ -1,6 +1,7 @@
 package app.dixit.core.dictation
 
 import app.dixit.core.card.TextPrep
+import app.dixit.core.speech.Hesitations
 import app.dixit.core.speech.Sound
 import app.dixit.core.speech.Sound.MIN_VOICE_BYTES
 import app.dixit.core.speech.Sound.VOICE_LEVEL
@@ -181,7 +182,7 @@ class Dictation(
             }
             if (problem != null) {
                 stopRecording(take)
-                fail(DictationProblem.Speech(if (local) SpeechProblem.LOCAL_FAILED else problem), take.partial)
+                fail(DictationProblem.Speech(if (local) SpeechProblem.LOCAL_FAILED else problem), readable(take, take.partial))
             }
         } finally {
             take.ageing?.cancel()
@@ -250,8 +251,11 @@ class Dictation(
         }
     }
 
+    /** Texte à montrer ou à écrire. Ailleurs, le texte reste brut : son alignement en dépend. */
+    private fun readable(take: Take, text: String) = if (take.config.clean) Hesitations.remove(text) else text
+
     private fun write(take: Take, text: String) {
-        TextPrep.prepare(text)?.let { take.written += it; onText(it) }
+        TextPrep.prepare(readable(take, text))?.let { take.written += it; onText(it) }
     }
 
     private fun unwritten(take: Take, text: String) = afterWritten(take.early, withoutRepeat(take.cutText, text))
@@ -289,7 +293,7 @@ class Dictation(
     }
 
     private fun showHeard(take: Take) {
-        if (recording === take) _state.update { it.copy(heard = take.written + take.partial) }
+        if (recording === take) _state.update { it.copy(heard = take.written + readable(take, take.partial)) }
     }
 
     /**

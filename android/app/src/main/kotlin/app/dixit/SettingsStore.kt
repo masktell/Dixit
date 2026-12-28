@@ -19,6 +19,8 @@ data class AppSettings(
     val catalog: ModelCatalog = ModelCatalog.DEFAULT,
     val localModel: LocalModel? = null,
     val french: Boolean = true,
+    /** Retirer les hésitations du texte. */
+    val clean: Boolean = true,
     val cardAddress: String? = null,
     /** La phrase d'essai s'est écrite correctement sur l'ordinateur. */
     val keyboardChecked: Boolean = false,
@@ -51,6 +53,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
                 LocalModel(it, preferences.getString(LOCAL_NAME, null).orEmpty(), preferences.getLong(LOCAL_BYTES, 0))
             },
             french = preferences.getBoolean(FRENCH, true),
+            clean = preferences.getBoolean(CLEAN, true),
             cardAddress = preferences.getString(CARD, null),
             keyboardChecked = preferences.getBoolean(KEYBOARD, false),
         )
@@ -94,6 +97,11 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         _settings.value = _settings.value.copy(french = french)
     }
 
+    fun setClean(clean: Boolean) {
+        preferences.edit { putBoolean(CLEAN, clean) }
+        _settings.value = _settings.value.copy(clean = clean)
+    }
+
     fun setCardAddress(address: String?) {
         preferences.edit { putString(CARD, address) }
         _settings.value = _settings.value.copy(cardAddress = address)
@@ -119,6 +127,7 @@ class SettingsStore(context: Context, name: String = "settings", secret: String 
         const val CATALOG = "catalog"
         const val CHECKED = "catalogChecked"
         const val FRENCH = "french"
+        const val CLEAN = "clean"
         const val CARD = "cardAddress"
         const val KEYBOARD = "keyboardChecked"
         const val PUBLISHED = "publishedVersion"

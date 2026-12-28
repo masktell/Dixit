@@ -59,6 +59,35 @@ class ScribeTranscriberTest {
         assertEquals(listOf(SpeechEvent.Ready, SpeechEvent.Failed(SpeechProblem.NO_INTERNET)), events)
     }
 
+    /** ElevenLabs simulé, qui refuse l'option no_verbatim. */
+    private fun refusing() = ScribeTranscriber(OkHttpClient.Builder().addInterceptor { chain ->
+        val request = chain.request()
+        requests += request
+        val sent = request.url.toString() + request.body?.let { body -> Buffer().also { body.writeTo(it) }.readString(Charsets.ISO_8859_1) }.orEmpty()
+        val refused = "no_verbatim" in sent
+        Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (refused) 400 else if (request.body == null) 500 else 200).message("")
+            .body((if (refused) """{"detail":"no_verbatim is not supported"}""" else """{"text":"Bonjour."}""").toResponseBody()).build()
+    }.build())
+
+    @Test fun `modèle qui refuse no_verbatim, nouvel essai sans l'option, retenu ensuite`() = runBlocking {
+        val transcriber = refusing()
+        fun dictate(): List<SpeechEvent> = runBlocking {
+            val session = transcriber.open(SpeechConfig("k", SpeechModel.V3, french = true, clean = true))
+            session.send(ByteArray(3200), commit = true)
+            session.events.toList()
+        }
+        assertEquals(listOf(SpeechEvent.Ready, SpeechEvent.Final("Bonjour.")), dictate())
+        assertEquals(2, requests.size)
+        assertEquals(listOf(SpeechEvent.Ready, SpeechEvent.Final("Bonjour.")), dictate())
+        assertEquals(3, requests.size)
+    }
+
+    @Test fun `modèle en direct qui refuse no_verbatim, nouvel essai sans l'option`() = runBlocking {
+        val session = refusing().open(SpeechConfig("k", SpeechModel.V3_LIVE, french = true, clean = true))
+        assertEquals(listOf<SpeechEvent>(SpeechEvent.Failed(SpeechProblem.NOT_RESPONDING)), session.events.toList())
+        assertEquals(listOf(true, false), requests.map { "no_verbatim" in it.url.toString() })
+    }
+
     @Test fun `prix demandés sans la clé, page illisible ignorée`() = runBlocking {
         fun client(page: () -> String) = OkHttpClient.Builder().addInterceptor { chain ->
             requests += chain.request()

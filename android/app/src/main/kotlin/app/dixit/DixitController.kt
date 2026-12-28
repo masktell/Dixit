@@ -109,7 +109,8 @@ class DixitController(context: Context) {
     }
 
     private fun speechConfig() = store.settings.value.let {
-        if (it.mode == SpeechMode.LOCAL) SpeechConfig("", SpeechModel.LOCAL, it.french) else SpeechConfig(it.apiKey.orEmpty(), it.model, it.french)
+        if (it.mode == SpeechMode.LOCAL) SpeechConfig("", SpeechModel.LOCAL, it.french, it.clean)
+        else SpeechConfig(it.apiKey.orEmpty(), it.model, it.french, it.clean)
     }
 
     private fun freeMemory() = ActivityManager.MemoryInfo().also(activities::getMemoryInfo).availMem

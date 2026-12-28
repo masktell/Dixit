@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
             forgetModel = controller::forgetModel,
             setModel = controller.store::setModel,
             setFrench = controller.store::setFrench,
+            setClean = controller.store::setClean,
             pair = controller.link::pair,
             forgetCard = controller.link::forget,
             changeCard = controller::changeCard,
