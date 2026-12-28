@@ -118,6 +118,19 @@ class MainScreenTest {
         expect("settings", "enter")
     }
 
+    @Test fun appui_a_cote_des_boutons_du_bas_sans_effet() {
+        connected = true
+        show()
+        val enter = rule.onNodeWithContentDescription("Taper Entrée").fetchSemanticsNode().boundsInRoot
+        for (x in listOf(enter.left - 20f, enter.right + 20f)) {
+            touch { down(Offset(x, enter.center.y)); up() }
+            rule.waitForIdle()
+        }
+        assertTrue(calls.isEmpty())
+        repeat(2) { rule.onNodeWithContentDescription("Taper Entrée").performClick() }
+        expect("enter", "enter")
+    }
+
     @Test fun souris_et_clavier_si_la_carte_est_connectee() {
         show()
         rule.onNodeWithContentDescription("Souris").assertDoesNotExist()

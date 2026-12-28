@@ -174,7 +174,11 @@ fun MainScreen(
                 }
             }
             val controls = cardConnected && (state is ScreenState.Ready || state is ScreenState.NotReady)
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), Arrangement.SpaceEvenly) {
+            // Un appui à côté d'un bouton ne lance pas la dictée.
+            val guard = if (controls || state is ScreenState.Ready) Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown().consume() }
+            } else Modifier
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(guard).padding(16.dp), Arrangement.SpaceEvenly) {
                 if (controls) BottomButton(DixitIcons.Mouse, "Souris", onMouse)
                 if (state is ScreenState.Ready) BottomButton(DixitIcons.Enter, "Taper Entrée", onEnter)
                 if (controls) BottomButton(DixitIcons.Keyboard, "Clavier", onKeyboard)

@@ -191,7 +191,8 @@ class DixitController(context: Context) {
         if (on) air.freeze()
     }
 
-    fun enter() = writer.enqueue("\n")
+    /** Une touche, pas un texte dicté : l'écran ne change pas, et elle est abandonnée si la carte est coupée. */
+    fun enter() = writer.enqueueKeys("\n")
 
     /** Écrit le texte de l'écran orange. */
     fun write() {

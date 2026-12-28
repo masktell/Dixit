@@ -45,7 +45,7 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 - **À l'appui :** vibration, écran rouge, pétrel qui réagit à la force de la voix, texte entendu affiché en bas.
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
-- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris, `↵` (tape Entrée) et le clavier. Ils sont masqués pendant la dictée.
+- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris, `↵` (tape Entrée) et le clavier. Ils sont masqués pendant la dictée. Un appui entre ces boutons est sans effet, et `↵` ne change pas l'écran.
 - L'écran reste allumé pendant la dictée et jusqu'à la fin de l'écriture.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
