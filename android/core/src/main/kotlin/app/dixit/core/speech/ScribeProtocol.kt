@@ -63,8 +63,8 @@ object ScribeProtocol {
         else -> SpeechProblem.NOT_RESPONDING
     }
 
-    /** Vrai si [answer] refuse l'option qui retire les hésitations. */
-    fun refusesCleaning(answer: String) = CLEAN in answer
+    /** Vrai si [answer] refuse l'option qui retire les hésitations. Le début de session peut la citer : elle est alors acceptée. */
+    fun refusesCleaning(answer: String) = CLEAN in answer && parse(answer) != SpeechEvent.Ready
 
     private fun saysNoCredit(answer: String) = noCredit.any { it in answer }
 

@@ -109,6 +109,28 @@ class MouseScreenTest {
         assertEquals(listOf<PadAction>(PadAction.Click(Button.MIDDLE)), pad)
     }
 
+    @Test fun coupure_pendant_la_dictee_le_micro_continue() {
+        show()
+        node("Maintenir pour parler").performTouchInput { down(center) }
+        rule.waitForIdle()
+        state = state.copy(controls = null)
+        rule.waitForIdle()
+        assertEquals(listOf("enter", "press"), calls)
+        state = state.copy(controls = true)
+        rule.waitForIdle()
+        node("Maintenir pour parler").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf("enter", "press", "release"), calls)
+    }
+
+    @Test fun le_bandeau_ne_deplace_pas_la_zone() {
+        show()
+        val before = node("Zone de la souris").fetchSemanticsNode().boundsInRoot
+        state = state.copy(notice = "Un message assez long pour prendre deux lignes entières sur l'écran du téléphone")
+        rule.waitForIdle()
+        assertEquals(before, node("Zone de la souris").fetchSemanticsNode().boundsInRoot)
+    }
+
     @Test fun mode_air() {
         show()
         rule.onNodeWithText("Air").performClick()

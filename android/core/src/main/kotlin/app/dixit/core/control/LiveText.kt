@@ -14,10 +14,8 @@ object LiveText {
         return Keys.press(Key.BACKSPACE).repeat(old.size - same) + String(new, same, new.size - same)
     }
 
-    /** [text] sans emoji ni symbole qu'aucun clavier d'ordinateur ne tape. */
+    /** [text] réduit aux lettres latines, à la ponctuation et aux monnaies : ni emoji, ni autre alphabet. */
     fun typable(text: String): String = buildString {
-        text.codePoints().filter { it < 0x2190 && it != ZERO_WIDTH_JOINER }.forEach(::appendCodePoint)
+        text.codePoints().filter { it < 0x370 || it in 0x2010..0x218F }.forEach(::appendCodePoint)
     }
-
-    private const val ZERO_WIDTH_JOINER = 0x200D
 }

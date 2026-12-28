@@ -83,7 +83,7 @@ class DixitController(context: Context) {
 
     val screen: StateFlow<ScreenState> = combine(
         combine(store.settings, modelPresent) { settings, present -> settings.missingSpeech(present) },
-        link.state, dictation.state, writer.unwritten, writer.idle,
+        link.state, dictation.state, writer.unwritten, writer.dictationIdle,
     ) { missing, card, speech, unwritten, idle ->
         screenState(missing, card, speech, unwritten, idle)
     }.stateIn(

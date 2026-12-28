@@ -26,6 +26,7 @@ class LiveTextTest {
     @Test fun `seuls les caractères qu'un clavier peut taper sont gardés`() {
         assertEquals("Ça va ? 3 € « œ » … ’", LiveText.typable("Ça va ? 3 € « œ » … ’"))
         assertEquals("ok ", LiveText.typable("ok 😀👍🏽❤️"))
+        assertEquals("a b", LiveText.typable("aпривет αβγb"))
         assertEquals("a\n", LiveText.typable("a\n"))
     }
 }

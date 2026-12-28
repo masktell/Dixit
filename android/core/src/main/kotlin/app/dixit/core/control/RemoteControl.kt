@@ -42,6 +42,7 @@ class RemoteControl(
     private val keys = ModifierKeys()
     private val buttons = mutableSetOf<Button>()
     private var carried = emptySet<Modifier>()  // valent pour le clic ou le défilement en cours
+    private var sideways = false  // Maj a rendu ce défilement horizontal
     private var scrolling: Job? = null
     private var hiding: Job? = null
 
@@ -64,6 +65,7 @@ class RemoteControl(
         scrolling?.cancel()
         scrolling = null
         carried = emptySet()
+        sideways = false
         buttons.clear()
         keys.clear()
         pointer.releaseAll()
@@ -115,7 +117,12 @@ class RemoteControl(
 
     /** Bande de défilement : horizontale avec Maj. */
     fun strip(notches: Float) {
-        if (Modifier.SHIFT !in keys.active) return scroll(notches, 0f)
+        if (!sideways) {
+            if (Modifier.SHIFT !in keys.active) return scroll(notches, 0f)
+            sideways = true
+            keys.used()
+            publish()
+        }
         turn(0f, -notches)
         endScrollLater()
     }
@@ -123,7 +130,9 @@ class RemoteControl(
     private fun scroll(vertical: Float, horizontal: Float) {
         if (buttons.isEmpty() && carried.isEmpty() && keys.active.isNotEmpty()) {
             carried = keys.active
+            keys.used()
             hold()
+            publish()
         }
         turn(vertical, horizontal)
         endScrollLater()
@@ -147,7 +156,7 @@ class RemoteControl(
         if (scrolling == null) return
         scrolling?.cancel()
         scrolling = null
-        keys.used()
+        sideways = false
         if (buttons.isEmpty()) carried = emptySet()
         hold()
         publish()

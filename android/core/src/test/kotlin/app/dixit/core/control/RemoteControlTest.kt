@@ -96,6 +96,23 @@ class RemoteControlTest {
         assertEquals(5, b.moves.sumOf { it[4] })
     }
 
+    @Test fun `Ctrl touché juste après un défilement vaut pour le clic suivant`() = bench { b ->
+        for (wait in listOf(50L, 1_000L)) {
+            b.remote.pad(PadAction.Scroll(1f, 0f)); b.pass(50)
+            b.tap(CTRL); b.pass(wait)
+            assertEquals(setOf(CTRL), b.remote.modifiers.value.active)
+            val before = b.holds.size
+            b.remote.pad(PadAction.Click(Button.LEFT)); b.pass()
+            assertEquals(listOf(0 to 1, 1 to 1, 0 to 1, 0 to 0), b.holds.drop(before))
+        }
+    }
+
+    @Test fun `Alt posé juste après un défilement n'est pas enfoncé sur l'ordinateur`() = bench { b ->
+        b.remote.pad(PadAction.Scroll(1f, 0f)); b.pass(50)
+        b.remote.modifier(ALT, true); b.pass(1_000)
+        assertTrue(b.holds.none { it.second != 0 })
+    }
+
     @Test fun `bande de défilement avec Maj, horizontal sans enfoncer Maj`() = bench { b ->
         b.tap(SHIFT)
         repeat(3) { b.remote.strip(1f); b.pass(100) }

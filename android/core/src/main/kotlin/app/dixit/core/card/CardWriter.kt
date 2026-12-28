@@ -39,6 +39,11 @@ class CardWriter(
     /** Vrai quand tout est confirmé comme tapé. */
     val idle: StateFlow<Boolean> = _idle.asStateFlow()
 
+    private val _dictationIdle = MutableStateFlow(true)
+
+    /** Comme [idle], sans compter les touches. */
+    val dictationIdle: StateFlow<Boolean> = _dictationIdle.asStateFlow()
+
     private val _lostKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Des touches n'ont pas été tapées. Elles ne le seront jamais : le curseur a pu changer de place. */
@@ -112,6 +117,7 @@ class CardWriter(
 
     private fun updateIdle() {
         _idle.value = pending.isEmpty() && _unwritten.value == null
+        _dictationIdle.value = pending.all { it.keys } && _unwritten.value == null
     }
 
     private fun fail(problem: CardProblem) {

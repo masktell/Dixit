@@ -128,11 +128,17 @@ internal fun ControlFrame(state: ControlState, actions: ControlActions, title: @
             Box(Modifier.weight(1f), Alignment.Center) { title() }
             ShortcutMenu(state.controls == true, state.windows, actions.shortcut)
         }
-        Band(state, actions.back)
-        when (state.controls) {
-            true -> content()
-            false -> Message("Mets la carte à jour pour utiliser la souris et le clavier", "Ouvrir le guide")
-            null -> Message("Carte non connectée", null)
+        // Le bandeau passe devant : il ne déplace pas la zone sous le doigt.
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    // Une coupure n'arrête pas la dictée : le bouton tenu reste en place.
+                    state.controls == true || state.controls == null && state.screen is ScreenState.Listening -> content()
+                    state.controls == false -> Message("Mets la carte à jour pour utiliser la souris et le clavier", "Ouvrir le guide")
+                    else -> Message("Carte non connectée", null)
+                }
+            }
+            Band(state, actions.back)
         }
     }
 }
@@ -159,7 +165,7 @@ private fun Band(state: ControlState, onProblem: () -> Unit) {
     Text(
         text,
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(color)
-            .clickable(enabled = screen is ScreenState.Problem, onClick = onProblem)
+            .then(if (screen is ScreenState.Problem) Modifier.clickable(onClick = onProblem) else Modifier)
             .semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp),
         color = Color.White, fontSize = 16.sp, maxLines = 3, overflow = TextOverflow.StartEllipsis,
     )

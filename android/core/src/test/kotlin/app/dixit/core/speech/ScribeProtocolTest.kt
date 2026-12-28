@@ -41,6 +41,12 @@ class ScribeProtocolTest {
         assertFalse("no_verbatim" in ScribeProtocol.recordingFields(config.copy(clean = false)))
     }
 
+    @Test fun `option acceptée et rappelée au début de la session, ce n'est pas un refus`() {
+        assertFalse(ScribeProtocol.refusesCleaning("""{"message_type":"session_started","session_id":"s","config":{"model_id":"scribe_v3_live","no_verbatim":true}}"""))
+        assertTrue(ScribeProtocol.refusesCleaning("""{"message_type":"invalid_request","error":"no_verbatim is not supported"}"""))
+        assertTrue(ScribeProtocol.refusesCleaning("no_verbatim is not supported"))
+    }
+
     @Test fun `la configuration ne montre jamais la clé`() {
         assertFalse("secret" in SpeechConfig("secret", SpeechModel.V3_LIVE, true).toString())
     }

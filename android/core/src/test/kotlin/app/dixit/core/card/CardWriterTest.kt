@@ -189,6 +189,19 @@ class CardWriterTest {
     private val escape = Keys.press(Key.ESCAPE)
 
     @Test
+    fun `des touches ne passent pas pour un texte dicté en cours`() = bench { b ->
+        b.card.typing = false
+        b.writer.enqueueKeys("a")
+        assertTrue(b.writer.dictationIdle.value)
+        assertFalse(b.writer.idle.value)
+        b.writer.enqueue("un ")
+        assertFalse(b.writer.dictationIdle.value)
+        b.card.typing = true
+        advanceTimeBy(3_000)
+        assertTrue(b.writer.dictationIdle.value)
+    }
+
+    @Test
     fun `texte dicté et touches dans l'ordre`() = bench { b ->
         b.writer.enqueue("un ")
         b.writer.enqueueKeys(copy)

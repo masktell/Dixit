@@ -242,7 +242,7 @@ class Dictation(
                 SpeechEvent.NothingLeft -> {
                     if (take.requests > 0) take.requests--
                     if (soundSent && take.requests == 0) {
-                        val lost = take.partial.isNotBlank() && take.voicedBytes >= MIN_VOICE_BYTES
+                        val lost = readable(take, take.partial).isNotBlank() && take.voicedBytes >= MIN_VOICE_BYTES
                         return if (lost) SpeechProblem.NOT_RESPONDING else null
                     }
                 }

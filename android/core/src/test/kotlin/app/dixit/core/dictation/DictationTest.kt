@@ -445,6 +445,19 @@ class DictationTest {
         assertFalse(state.finishing)
     }
 
+    @Test fun `euh entendu puis réponse vide, aucun problème`() = bench {
+        clean = true
+        startReady()
+        pass(1_000)
+        sessions[0].say(SpeechEvent.Partial("Euh"))
+        pass(100)
+        dictation.release()
+        pass(1)
+        sessions[0].say(SpeechEvent.NothingLeft)
+        pass(2_000)
+        assertNull(state.problem)
+    }
+
     @Test fun `réglage coupé, hésitation écrite`() = bench {
         startReady()
         dictation.release()
