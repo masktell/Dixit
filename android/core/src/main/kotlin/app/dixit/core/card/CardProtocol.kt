@@ -25,6 +25,8 @@ object CardProtocol {
     const val COMMAND = "14b90005-571d-4194-90c6-4b40536dadf3"
     const val STATUS = "14b90006-571d-4194-90c6-4b40536dadf3"
 
+    const val POINTER = "14b90007-571d-4194-90c6-4b40536dadf3"
+
     const val COMMAND_TEST: Byte = 1
     const val HEADER_BYTES = 8
     const val MAX_TEXT_BYTES = 236
@@ -48,6 +50,13 @@ object CardProtocol {
         fun short() = data.getShort().toInt() and 0xFFFF
         return CardStatus(state, long(), long(), long(), short(), short())
     }
+
+    fun encodeMove(dx: Int, dy: Int, vertical: Int, horizontal: Int): ByteArray =
+        ByteBuffer.allocate(7).order(ByteOrder.LITTLE_ENDIAN)
+            .put(1).putShort(dx.toShort()).putShort(dy.toShort()).put(vertical.toByte()).put(horizontal.toByte()).array()
+
+    fun encodeHold(buttons: Set<Button>, modifiers: Set<Modifier>): ByteArray =
+        byteArrayOf(2, buttons.sumOf { it.bit }.toByte(), modifiers.sumOf { it.bit }.toByte())
 
     fun encodeSettings(settings: CardSettings): ByteArray =
         byteArrayOf(VERSION, settings.layout.toByte(), if (settings.windows) 1 else 2, settings.delayMs.toByte())

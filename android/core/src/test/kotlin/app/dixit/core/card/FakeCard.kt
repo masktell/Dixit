@@ -12,6 +12,9 @@ class FakeCard(scope: CoroutineScope) : CardLink {
     override val state = MutableStateFlow(LinkState.CONNECTED)
     override val status = MutableStateFlow<CardStatus?>(null)
     override val maxTextBytes = 236
+    override val controls = MutableStateFlow<Boolean?>(true)
+    val pointer = mutableListOf<ByteArray>()
+    val replies = mutableListOf<Boolean>()
 
     val typed = StringBuilder()
     var writes = 0
@@ -92,6 +95,14 @@ class FakeCard(scope: CoroutineScope) : CardLink {
         used += size(message)
     }
 
+    override suspend fun writePointer(message: ByteArray, reply: Boolean) {
+        checkLink()
+        pointer += message
+        replies += reply
+        delay(if (reply) 2 else 1)
+    }
+
+    override fun fast(on: Boolean) = Unit
     override suspend fun readStatus(): CardStatus { delay(10); checkLink(); return current() }
     override suspend fun readSettings() = CardSettings()
     override suspend fun writeSettings(settings: CardSettings) = settings

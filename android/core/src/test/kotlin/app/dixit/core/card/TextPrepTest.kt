@@ -26,4 +26,22 @@ class TextPrepTest {
     @Test
     fun `découpage de préférence après une espace`() =
         assertEquals(listOf("un deux ", "trois"), TextPrep.split("un deux trois", 10))
+
+    @Test
+    fun `une transcription ne peut pas contenir de touche`() {
+        assertEquals("un deux ", TextPrep.prepare("un ${Keys.press(Key.DELETE, setOf(Modifier.CTRL, Modifier.ALT))}deux${Keys.character("", setOf(Modifier.CTRL))}"))
+        assertNull(TextPrep.prepare(Keys.press(Key.ENTER)))
+        assertEquals("😀 ", TextPrep.prepare("😀"))
+    }
+
+    @Test
+    fun `un modificateur n'est jamais séparé de son caractère`() {
+        val ctrl = Keys.character("", setOf(Modifier.CTRL))
+        for (length in 1..12) {
+            val text = "a".repeat(length) + "${ctrl}c".repeat(5)
+            val parts = TextPrep.split(text, 12)
+            assertEquals(text, parts.joinToString(""))
+            assertTrue(parts.none { it.endsWith(ctrl) })
+        }
+    }
 }

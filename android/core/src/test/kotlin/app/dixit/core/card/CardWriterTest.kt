@@ -1,6 +1,7 @@
 package app.dixit.core.card
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -182,5 +183,76 @@ class CardWriterTest {
         b.writer.enqueue("deux ")
         advanceTimeBy(2_000)
         assertEquals("deux ", b.typed)
+    }
+
+    private val copy = Keys.character("c", setOf(Modifier.CTRL))
+    private val escape = Keys.press(Key.ESCAPE)
+
+    @Test
+    fun `texte dicté et touches dans l'ordre`() = bench { b ->
+        b.writer.enqueue("un ")
+        b.writer.enqueueKeys(copy)
+        b.writer.enqueue("deux ")
+        advanceTimeBy(3_000)
+        assertEquals("un ${copy}deux ", b.typed)
+        assertTrue(b.writer.idle.value)
+    }
+
+    @Test
+    fun `coupure longue, seul le texte dicté est proposé`() = bench { b ->
+        var lost = 0
+        backgroundScope.launch { b.writer.lostKeys.collect { lost++ } }
+        b.card.typing = false
+        b.writer.enqueue("un ")
+        b.writer.enqueueKeys("xyz")
+        b.writer.enqueue("deux ")
+        advanceTimeBy(1_000)
+        b.card.unplug()
+        advanceTimeBy(15_000)
+        assertEquals("un deux ", b.writer.unwritten.value?.text)
+        assertEquals(1, lost)
+    }
+
+    @Test
+    fun `touches sans liaison, abandonnées aussitôt, rien au retour`() = bench { b ->
+        var lost = 0
+        backgroundScope.launch { b.writer.lostKeys.collect { lost++ } }
+        advanceTimeBy(10)
+        b.card.dropLink()
+        b.writer.enqueueKeys("abc")
+        advanceTimeBy(500)
+        assertEquals(1, lost)
+        assertNull(b.writer.unwritten.value)
+        assertTrue(b.writer.idle.value)
+        b.card.restoreLink()
+        advanceTimeBy(3_000)
+        assertEquals("", b.typed)
+        b.writer.enqueueKeys("d")
+        advanceTimeBy(1_000)
+        assertEquals("d", b.typed)
+    }
+
+    @Test
+    fun `touches tapées pendant qu'un texte dicté attend`() = bench { b ->
+        b.card.computerAvailable(false)
+        b.writer.enqueue("un ")
+        advanceTimeBy(1_000)
+        b.card.computerAvailable(true)
+        b.writer.enqueueKeys(escape)
+        advanceTimeBy(1_000)
+        assertEquals(escape, b.typed)
+        assertEquals("un ", b.writer.unwritten.value?.text)
+        b.writer.rewrite()
+        advanceTimeBy(1_000)
+        assertEquals("${escape}un ", b.typed)
+    }
+
+    @Test
+    fun `texte arrivé trop tard, gardé même quand rien n'attend`() = bench { b ->
+        b.writer.enqueueKeys("abc")
+        b.writer.hold("tard ")
+        advanceTimeBy(3_000)
+        assertEquals("tard ", b.writer.unwritten.value?.text)
+        assertFalse("tard" in b.typed)
     }
 }

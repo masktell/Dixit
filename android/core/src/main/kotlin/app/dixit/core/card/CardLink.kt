@@ -16,6 +16,15 @@ interface CardLink {
     /** Taille du texte dans un message numéroté. */
     val maxTextBytes: Int
 
+    /** Vrai si la carte connaît la souris et les touches, faux si elle est à mettre à jour, null hors connexion. */
+    val controls: StateFlow<Boolean?>
+
+    /** [reply] : attendre la réponse de la carte. */
+    suspend fun writePointer(message: ByteArray, reply: Boolean)
+
+    /** Liaison plus rapide, qui consomme davantage. */
+    fun fast(on: Boolean)
+
     suspend fun writeText(message: ByteArray)
     suspend fun readStatus(): CardStatus
     suspend fun readSettings(): CardSettings

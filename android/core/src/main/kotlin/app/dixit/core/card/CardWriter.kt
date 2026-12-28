@@ -3,8 +3,11 @@ package app.dixit.core.card
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -24,7 +27,7 @@ class CardWriter(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val newSession: () -> Long,
 ) {
-    private class Message(val number: Long, val text: String) {
+    private class Message(val number: Long, val text: String, val keys: Boolean) {
         var attempts = 0
     }
 
@@ -35,6 +38,11 @@ class CardWriter(
 
     /** Vrai quand tout est confirmé comme tapé. */
     val idle: StateFlow<Boolean> = _idle.asStateFlow()
+
+    private val _lostKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Des touches n'ont pas été tapées. Elles ne le seront jamais : le curseur a pu changer de place. */
+    val lostKeys: SharedFlow<Unit> = _lostKeys.asSharedFlow()
 
     private val pending = ArrayDeque<Message>()
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -50,7 +58,7 @@ class CardWriter(
         scope.launch { for (signal in wake) process() }
     }
 
-    /** Ajoute un texte à taper. Après un problème, il rejoint le texte non écrit. */
+    /** Ajoute un texte dicté. Après un problème, il rejoint le texte non écrit. */
     fun enqueue(text: String) {
         if (text.isEmpty()) return
         val waiting = _unwritten.value
@@ -58,16 +66,27 @@ class CardWriter(
             _unwritten.value = waiting.copy(text = waiting.text + text)
             return
         }
+        add(text, keys = false)
+    }
+
+    /** Ajoute des touches, codées par [Keys], ou des caractères tapés au clavier. */
+    fun enqueueKeys(codes: String) {
+        if (codes.isNotEmpty()) add(codes, keys = true)
+    }
+
+    private fun add(text: String, keys: Boolean) {
         if (pending.isEmpty()) openSession()
-        TextPrep.split(text, link.maxTextBytes).forEach { pending += Message(nextNumber++, it) }
+        TextPrep.split(text, link.maxTextBytes).forEach { pending += Message(nextNumber++, it, keys) }
         updateIdle()
         wake.trySend(Unit)
     }
 
     /** Garde un texte arrivé trop tard pour être tapé sans danger : le curseur a pu changer de place. */
     fun hold(text: String) {
-        if (_unwritten.value == null) fail(CardProblem.DISCONNECTED)
+        if (pending.isNotEmpty()) fail(CardProblem.DISCONNECTED)
+        if (_unwritten.value == null) _unwritten.value = Unwritten("", CardProblem.DISCONNECTED, maybePartlyTyped = false)
         enqueue(text)
+        updateIdle()
     }
 
     /** Tape le texte non écrit. */
@@ -96,8 +115,11 @@ class CardWriter(
     }
 
     private fun fail(problem: CardProblem) {
-        _unwritten.value = Unwritten(pending.joinToString("") { it.text }, problem, pending.any { it.attempts > 0 })
+        val (keys, dictated) = pending.partition { it.keys }
+        // Tant qu'un texte attend une décision, aucun autre texte dicté n'est envoyé.
+        if (dictated.isNotEmpty()) _unwritten.value = Unwritten(dictated.joinToString("") { it.text }, problem, dictated.any { it.attempts > 0 })
         pending.clear()
+        if (keys.isNotEmpty()) _lostKeys.tryEmit(Unit)
         updateIdle()
     }
 
@@ -106,6 +128,7 @@ class CardWriter(
         while (pending.isNotEmpty()) {
             val status = readStatus()
             if (status == null) {
+                if (pending.all { it.keys }) return fail(CardProblem.DISCONNECTED)
                 val since = lostSince ?: clock().also { lostSince = it }
                 if (clock() - since >= RECONNECT_MS) return fail(CardProblem.DISCONNECTED)
                 delay(RETRY_MS)

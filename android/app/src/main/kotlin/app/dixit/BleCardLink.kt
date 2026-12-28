@@ -57,6 +57,9 @@ class BleCardLink(
     override val state: StateFlow<LinkState> = _state.asStateFlow()
     private val _status = MutableStateFlow<CardStatus?>(null)
     override val status: StateFlow<CardStatus?> = _status.asStateFlow()
+    private val _controls = MutableStateFlow<Boolean?>(null)
+    override val controls: StateFlow<Boolean?> = _controls.asStateFlow()
+    @Volatile private var fast = false
     @Volatile override var maxTextBytes = DEFAULT_MTU - OVERHEAD
         private set
 
@@ -118,6 +121,8 @@ class BleCardLink(
                         link.prepare()
                         refusals = 0
                         connection = link
+                        _controls.value = link.hasPointer()
+                        link.setPriority(fast)
                         _state.value = LinkState.CONNECTED
                         link.lost.await()
                     }
@@ -127,6 +132,7 @@ class BleCardLink(
                 } finally {
                     connection = null
                     _status.value = null
+                    _controls.value = null
                     link.close()
                     if (_state.value == LinkState.CONNECTED) _state.value = LinkState.SEARCHING
                 }
@@ -196,6 +202,13 @@ class BleCardLink(
 
     override suspend fun writeText(message: ByteArray) = ready().write(CardProtocol.NUMBERED_TEXT, message)
 
+    override suspend fun writePointer(message: ByteArray, reply: Boolean) = ready().write(CardProtocol.POINTER, message, reply)
+
+    override fun fast(on: Boolean) {
+        fast = on
+        connection?.setPriority(on)
+    }
+
     override suspend fun readStatus(): CardStatus =
         CardProtocol.decodeStatus(ready().read(CardProtocol.STATUS)) ?: throw LinkLostException("État illisible")
 
@@ -228,6 +241,8 @@ class BleCardLink(
             operation { requestMtu(WANTED_MTU) }.let { if (it.size == 2) mtu = (it[0].toInt() and 0xFF shl 8) or (it[1].toInt() and 0xFF) }
             maxTextBytes = minOf(CardProtocol.MAX_TEXT_BYTES, mtu - OVERHEAD)
             operation { discoverServices() }
+            // Android garde la liste d'avant une mise à jour de la carte : la relire une fois.
+            if (!hasPointer() && forgetServices()) operation { discoverServices() }
             val status = characteristic(CardProtocol.STATUS)
             operation {
                 setCharacteristicNotification(status, true)
@@ -237,14 +252,24 @@ class BleCardLink(
             _status.value = CardProtocol.decodeStatus(read(CardProtocol.STATUS))
         }
 
+        fun hasPointer() =
+            gatt?.getService(UUID.fromString(CardProtocol.SERVICE))?.getCharacteristic(UUID.fromString(CardProtocol.POINTER)) != null
+
+        /** Méthode absente de la documentation d'Android ; sans elle, la carte est utilisée comme avant sa mise à jour. */
+        private fun forgetServices() = runCatching { BluetoothGatt::class.java.getMethod("refresh").invoke(gatt) == true }.getOrDefault(false)
+
+        fun setPriority(fast: Boolean) {
+            gatt?.requestConnectionPriority(if (fast) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_BALANCED)
+        }
+
         suspend fun read(uuid: String): ByteArray {
             val target = characteristic(uuid)
             return operation { readCharacteristic(target) }
         }
 
-        suspend fun write(uuid: String, value: ByteArray) {
+        suspend fun write(uuid: String, value: ByteArray, reply: Boolean = true) {
             val target = characteristic(uuid)
-            operation { writeCharacteristicCompat(target, value) }
+            operation { writeCharacteristicCompat(target, value, reply) }
         }
 
         private fun characteristic(uuid: String): BluetoothGattCharacteristic =
@@ -338,8 +363,8 @@ class BleCardLink(
 
 @SuppressLint("MissingPermission")
 @Suppress("DEPRECATION")
-private fun BluetoothGatt.writeCharacteristicCompat(target: BluetoothGattCharacteristic, value: ByteArray): Boolean {
-    val type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+private fun BluetoothGatt.writeCharacteristicCompat(target: BluetoothGattCharacteristic, value: ByteArray, reply: Boolean): Boolean {
+    val type = if (reply) BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT else BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
     if (Build.VERSION.SDK_INT >= 33) return writeCharacteristic(target, value, type) == BluetoothStatusCodes.SUCCESS
     target.writeType = type
     target.value = value

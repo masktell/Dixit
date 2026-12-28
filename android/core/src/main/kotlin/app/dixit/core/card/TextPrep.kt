@@ -5,9 +5,12 @@ import java.text.Normalizer
 object TextPrep {
     private val blanks = Regex("\\s+")
 
+    /** Caractères privés qui codent des touches. */
+    private val keys = Regex("[\\x{F0000}-\\x{10FFFF}]")
+
     /** Texte prêt à taper, suivi d'une espace, ou null s'il n'y a rien à écrire. */
     fun prepare(raw: String): String? {
-        val text = Normalizer.normalize(raw, Normalizer.Form.NFC).replace(blanks, " ").trim()
+        val text = Normalizer.normalize(raw, Normalizer.Form.NFC).replace(keys, "").replace(blanks, " ").trim()
         return if (text.isEmpty()) null else "$text "
     }
 
@@ -27,6 +30,8 @@ object TextPrep {
                 if (point == ' '.code) afterSpace = end
             }
             check(end > start) { "Morceaux trop petits : $maxBytes octets" }
+            // Un modificateur reste avec son caractère.
+            if (end < text.length && end - start > 2 && Keys.isPrefix(text.codePointBefore(end))) end -= 2
             if (end < text.length && afterSpace > start) end = afterSpace
             parts += text.substring(start, end)
             start = end
