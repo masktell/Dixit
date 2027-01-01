@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.png" alt="Logo : une tête de pétrel avec un casque à micro" width="130">
+<img src="docs/images/logo.png" alt="Logo : un pétrel qui parle, dont le cou est une prise USB" width="130">
 
 # Dixit
 

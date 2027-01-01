@@ -68,7 +68,7 @@ Pétrel géant aux yeux bleus légèrement froncés, casque rouge et blanc à mi
 - **Transitions :** chaque articulation suit un ressort et garde son élan. Une attitude interrompue repart de la position du moment.
 - **Découpage :** `:core` calcule la pose (`PetrelMotion`) et la place des 24 os (`PetrelRig`), sans Android. `:app` affiche `petrel.glb` avec Filament, sur fond transparent. Le modèle est fabriqué par les scripts de `android/tools/petrel`.
 - **Fluidité :** 60 images par seconde au plus, mesurées sur un Galaxy A52s. L'image est calculée sur 860 pixels de large au plus ; les petites plumes, les paupières et les yeux ne projettent pas d'ombre. Aucun calcul quand l'application n'est pas visible.
-- L'icône de l'application montre sa tête et son casque en aplats, sur un fond bleu nuit quadrillé ; le micro est le seul point vert. Une version unie sert aux icônes à thème.
+- L'icône de l'application montre un pétrel bec ouvert, dont le cou se termine en prise USB, en aplats sur un fond bleu nuit quadrillé ; les ondes de sa voix et le voyant de la prise sont verts. Une version unie sert aux icônes à thème.
 - Si la 3D ne peut pas démarrer, l'écran reste utilisable sans le pétrel.
 
 ### Arrêter le texte
