@@ -268,4 +268,99 @@ class CardWriterTest {
         assertEquals("tard ", b.writer.unwritten.value?.text)
         assertFalse("tard" in b.typed)
     }
+
+    @Test
+    fun `arrêt en pleine frappe, la suite n'est jamais tapée`() = bench { b ->
+        val text = "Où est l'élève ? ".repeat(1_200)  // plus long que la file de la carte
+        b.writer.enqueue(text)
+        advanceTimeBy(20_000)
+        assertTrue(b.writer.writing.value)
+        val before = b.typed.length
+        b.writer.stop()
+        advanceTimeBy(200)
+        assertTrue(b.typed.length - before < 10, "tapés après l'arrêt : ${b.typed.length - before}")
+        assertFalse(b.writer.writing.value)
+        val stopped = b.typed
+        advanceTimeBy(60_000)
+        assertEquals(stopped, b.typed)
+        assertTrue(b.writer.idle.value)
+        assertNull(b.writer.unwritten.value)
+    }
+
+    @Test
+    fun `texte envoyé juste après un arrêt, tapé en entier`() = bench { b ->
+        for (wait in 0L..60L step 5) {
+            b.writer.enqueue("ancien ".repeat(200))
+            advanceTimeBy(1_000 + wait)
+            b.writer.stop()
+            b.writer.enqueue("nouveau")
+            advanceTimeBy(3_000)
+            assertTrue(b.typed.endsWith("nouveau"), "attente $wait : ${b.typed.takeLast(20)}")
+            assertTrue(b.writer.idle.value)
+        }
+    }
+
+    @Test
+    fun `arrêt pendant une coupure, appliqué au retour`() = bench { b ->
+        b.writer.enqueue("mot ".repeat(500))
+        advanceTimeBy(2_000)
+        b.card.dropLink()
+        b.writer.stop()
+        advanceTimeBy(1_000)
+        assertFalse(b.writer.idle.value)
+        b.card.restoreLink()
+        advanceTimeBy(200)
+        val stopped = b.typed
+        advanceTimeBy(20_000)
+        assertEquals(stopped, b.typed)
+        assertTrue(b.writer.idle.value)
+        assertNull(b.writer.unwritten.value)
+    }
+
+    @Test
+    fun `texte resté dans la carte après une longue coupure, arrêtable`() = bench { b ->
+        b.writer.enqueue("mot ".repeat(1_000))
+        advanceTimeBy(2_000)
+        b.card.dropLink()
+        advanceTimeBy(15_000)
+        assertNotNull(b.writer.unwritten.value)
+        assertFalse(b.writer.writing.value)
+        b.card.restoreLink()
+        advanceTimeBy(100)
+        assertTrue(b.writer.writing.value)
+        b.writer.stop()
+        advanceTimeBy(200)
+        val stopped = b.typed
+        advanceTimeBy(10_000)
+        assertEquals(stopped, b.typed)
+        assertFalse(b.writer.writing.value)
+        assertNotNull(b.writer.unwritten.value)
+    }
+
+    @Test
+    fun `long texte collé au clavier arrêtable, touches isolées sans effet sur l'affichage`() = bench { b ->
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch { b.writer.writing.collect { seen += it } }
+        repeat(5) { b.writer.enqueueKeys("a"); advanceTimeBy(300) }
+        assertEquals(listOf(false), seen)
+        b.writer.enqueueKeys("collé ".repeat(50))
+        advanceTimeBy(500)
+        assertTrue(b.writer.writing.value)
+        b.writer.stop()
+        advanceTimeBy(200)
+        val stopped = b.typed
+        advanceTimeBy(10_000)
+        assertEquals(stopped, b.typed)
+    }
+
+    @Test
+    fun `arrêt signalé jusqu'au texte suivant`() = bench { b ->
+        b.writer.enqueue("un ".repeat(50))
+        advanceTimeBy(500)
+        b.writer.stop()
+        advanceTimeBy(500)
+        assertTrue(b.writer.stopped.value)
+        b.writer.enqueue("deux")
+        assertFalse(b.writer.stopped.value)
+    }
 }

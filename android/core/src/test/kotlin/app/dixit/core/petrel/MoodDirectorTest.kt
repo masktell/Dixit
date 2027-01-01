@@ -28,4 +28,10 @@ class MoodDirectorTest {
         assertEquals(Mood.LISTENING, after(ScreenState.Listening("", 0f), 0f))
         assertEquals(Mood.WORRIED, after(ScreenState.Problem("", null, false, false), 0f))
     }
+
+    @Test fun `pas de joie après un arrêt`() {
+        val director = MoodDirector()
+        director.update(ScreenState.Finishing, frame)
+        repeat(300) { assertEquals(Mood.WAITING, director.update(ScreenState.Ready(false, stopped = true), frame)) }
+    }
 }

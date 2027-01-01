@@ -58,6 +58,7 @@ class Dictation(
     /** [config] : réglages au moment de l'appui, gardés jusqu'à la fin de la dictée. */
     private class Take(val config: SpeechConfig) {
         val sound = Channel<ByteArray>(Channel.UNLIMITED)
+        var cancelled = false
         var recorder: Job? = null
         var threshold: Job? = null
         var accepted = false     // tenue assez longtemps pour être transcrite
@@ -85,11 +86,15 @@ class Dictation(
     private val unfinished = mutableSetOf<Take>()
     private var recording: Take? = null
     private var hint: Job? = null
+    private var transcribing: Job? = null
 
     init {
         scope.launch {
             for (take in takes) {
-                transcribe(take)
+                if (take.cancelled) continue
+                val job = scope.launch { transcribe(take) }
+                transcribing = job
+                job.join()
                 unfinished -= take
                 refresh()
             }
@@ -122,6 +127,15 @@ class Dictation(
                 _state.update { it.copy(tooShort = false) }
             }
         }
+    }
+
+    /** Abandonne toutes les dictées en cours : plus rien n'en sera écrit. */
+    fun cancel() {
+        recording?.let { it.cancelled = true; stopRecording(it) }
+        unfinished.forEach { it.cancelled = true }
+        unfinished.clear()
+        transcribing?.cancel()
+        refresh()
     }
 
     fun dismissProblem() = _state.update { it.copy(problem = null, unheardText = null) }
@@ -255,6 +269,7 @@ class Dictation(
     private fun readable(take: Take, text: String) = if (take.config.clean) Hesitations.remove(text) else text
 
     private fun write(take: Take, text: String) {
+        if (take.cancelled) return
         TextPrep.prepare(readable(take, text))?.let { take.written += it; onText(it) }
     }
 

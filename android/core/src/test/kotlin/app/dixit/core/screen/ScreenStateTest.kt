@@ -45,6 +45,7 @@ class ScreenStateTest {
     @Test fun `fin du texte en cours`() {
         assertEquals(ScreenState.Finishing, screen(dictation = rest.copy(finishing = true)))
         assertEquals(ScreenState.Finishing, screen(idle = false))
+        assertEquals(ScreenState.Finishing, screen(missingSpeech = Missing.KEY, idle = false))
     }
 
     @Test fun `problèmes de dictée`() {

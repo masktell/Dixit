@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class CardProblem { DISCONNECTED, COMPUTER_UNAVAILABLE, DROPPED }
 
@@ -44,6 +45,16 @@ class CardWriter(
     /** Comme [idle], sans compter les touches. */
     val dictationIdle: StateFlow<Boolean> = _dictationIdle.asStateFlow()
 
+    private val _writing = MutableStateFlow(false)
+
+    /** Vrai tant que [stop] a quelque chose à arrêter. Quelques touches isolées ne comptent pas. */
+    val writing: StateFlow<Boolean> = _writing.asStateFlow()
+
+    private val _stopped = MutableStateFlow(false)
+
+    /** Vrai après un arrêt, jusqu'au prochain envoi. */
+    val stopped: StateFlow<Boolean> = _stopped.asStateFlow()
+
     private val _lostKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Des touches n'ont pas été tapées. Elles ne le seront jamais : le curseur a pu changer de place. */
@@ -57,9 +68,12 @@ class CardWriter(
     private var sessionSeen = false      // la carte a accepté cette session
     private var previousSession: Long? = null  // session de la carte avant le premier envoi
     private var interrupted = false      // un envoi est resté sans réponse
+    private var stopping = false         // la carte n'a pas encore reçu l'ordre d'arrêt
+    private var cardTyping = false       // d'après le dernier état connu de la carte
 
     init {
         scope.launch { merge(link.state, link.status).collect { wake.trySend(Unit) } }
+        scope.launch { link.status.collect { see(it) } }
         scope.launch { for (signal in wake) process() }
     }
 
@@ -79,7 +93,20 @@ class CardWriter(
         if (codes.isNotEmpty()) add(codes, keys = true)
     }
 
+    /**
+     * Arrête la frappe : ce qui n'est pas encore tapé est oublié, dans le téléphone comme dans la carte.
+     * Sans liaison, la carte en reçoit l'ordre à son retour. Un texte non écrit reste proposé.
+     */
+    fun stop() {
+        pending.clear()
+        stopping = true
+        _stopped.value = true
+        updateIdle()
+        wake.trySend(Unit)
+    }
+
     private fun add(text: String, keys: Boolean) {
+        _stopped.value = false
         if (pending.isEmpty()) openSession()
         TextPrep.split(text, link.maxTextBytes).forEach { pending += Message(nextNumber++, it, keys) }
         updateIdle()
@@ -116,8 +143,16 @@ class CardWriter(
     }
 
     private fun updateIdle() {
-        _idle.value = pending.isEmpty() && _unwritten.value == null
-        _dictationIdle.value = pending.all { it.keys } && _unwritten.value == null
+        // Sans rien en attente ici, la carte peut encore taper un texte reçu avant une coupure.
+        val busy = stopping || pending.isEmpty() && cardTyping
+        _idle.value = !busy && pending.isEmpty() && _unwritten.value == null
+        _dictationIdle.value = !busy && pending.all { it.keys } && _unwritten.value == null
+        _writing.value = busy || pending.any { !it.keys } || pending.sumOf { it.text.length } > FEW_KEYS
+    }
+
+    private fun see(status: CardStatus?) {
+        cardTyping = status?.state == CardState.TYPING
+        updateIdle()
     }
 
     private fun fail(problem: CardProblem) {
@@ -131,8 +166,11 @@ class CardWriter(
 
     private suspend fun process() {
         var lostSince: Long? = null
-        while (pending.isNotEmpty()) {
+        while (stopping || pending.isNotEmpty()) {
+            if (stopping && !clearCard() && pending.isEmpty()) return  // reprendra au retour de la liaison
             val status = readStatus()
+            if (stopping) continue  // arrêt demandé pendant la lecture
+            if (pending.isEmpty()) return
             if (status == null) {
                 if (pending.all { it.keys }) return fail(CardProblem.DISCONNECTED)
                 val since = lostSince ?: clock().also { lostSince = it }
@@ -150,7 +188,7 @@ class CardWriter(
             // Tout est reçu : la carte préviendra à chaque message tapé.
             val message = pending.firstOrNull { it.number > received } ?: return
             if (status.freeBytes <= message.text.encodeToByteArray().size) {
-                delay(FULL_MS)  // la place libre seule n'est pas notifiée
+                withTimeoutOrNull(FULL_MS) { wake.receive() }  // la place libre seule n'est pas notifiée
                 continue
             }
             if (message.attempts >= MAX_ATTEMPTS) return fail(CardProblem.DROPPED)
@@ -160,7 +198,16 @@ class CardWriter(
 
     private suspend fun readStatus(): CardStatus? {
         if (link.state.value != LinkState.CONNECTED) return null
-        return try { link.readStatus() } catch (_: LinkLostException) { null }
+        return try { link.readStatus().also(::see) } catch (_: LinkLostException) { null }
+    }
+
+    /** Faux si la carte n'a pas reçu l'ordre d'arrêt. */
+    private suspend fun clearCard(): Boolean {
+        if (link.state.value != LinkState.CONNECTED) return false
+        try { link.stopTyping() } catch (_: LinkLostException) { return false }
+        stopping = false
+        updateIdle()
+        return true
     }
 
     private fun check(status: CardStatus): CardProblem? {
@@ -198,5 +245,6 @@ class CardWriter(
         const val RETRY_MS = 200L
         const val FULL_MS = 500L
         const val MAX_ATTEMPTS = 5
+        const val FEW_KEYS = 40
     }
 }

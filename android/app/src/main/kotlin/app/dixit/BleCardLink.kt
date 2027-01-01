@@ -222,6 +222,8 @@ class BleCardLink(
 
     override suspend fun typeTestPhrase() = ready().write(CardProtocol.COMMAND, byteArrayOf(CardProtocol.COMMAND_TEST))
 
+    override suspend fun stopTyping() = ready().write(CardProtocol.COMMAND, byteArrayOf(CardProtocol.COMMAND_CLEAR))
+
     /** Une connexion GATT, avec une seule opération à la fois. */
     private inner class Connection(device: BluetoothDevice) : BluetoothGattCallback() {
         val lost = CompletableDeferred<Unit>()

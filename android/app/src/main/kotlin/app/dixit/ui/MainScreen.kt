@@ -91,6 +91,7 @@ private fun look(state: ScreenState) = when (state) {
 /**
  * Tout l'écran est le bouton. [onPress] renvoie faux si la dictée n'a pas pu commencer.
  * [newVersion] : version à proposer en haut de l'écran, ou null.
+ * [writing] : un texte s'écrit, [onStop] l'arrête.
  * [cardConnected] : l'écran Souris est proposé, même si la dictée n'est pas prête.
  */
 @Composable
@@ -107,6 +108,9 @@ fun MainScreen(
     onDownload: () -> Unit = {},
     cardConnected: Boolean = false,
     onMouse: () -> Unit = {},
+    onSnippets: () -> Unit = {},
+    writing: Boolean = false,
+    onStop: () -> Unit = {},
 ) {
     val look = look(state)
     val color by animateColorAsState(look.color, tween(150), label = "couleur")
@@ -172,13 +176,14 @@ fun MainScreen(
                     Icon(DixitIcons.Settings, "Paramètres", Modifier.size(28.dp), tint = Color.White)
                 }
             }
-            val controls = cardConnected && (state is ScreenState.Ready || state is ScreenState.NotReady)
+            val resting = state is ScreenState.Ready || state is ScreenState.NotReady
             // Un appui à côté d'un bouton ne lance pas la dictée.
-            val guard = if (controls || state is ScreenState.Ready) Modifier.pointerInput(Unit) {
+            val guard = if (resting) Modifier.pointerInput(Unit) {
                 awaitEachGesture { awaitFirstDown().consume() }
             } else Modifier
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(guard).padding(16.dp), Arrangement.SpaceEvenly) {
-                if (controls) BottomButton(DixitIcons.Mouse, "Souris et clavier", onMouse)
+                if (resting && cardConnected) BottomButton(DixitIcons.Mouse, "Souris et clavier", onMouse)
+                if (resting) BottomButton(DixitIcons.Snippets, "Raccourcis", onSnippets)
                 if (state is ScreenState.Ready) BottomButton(DixitIcons.Enter, "Taper Entrée", onEnter)
             }
         }
@@ -198,6 +203,10 @@ fun MainScreen(
                     color = Color.White, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
                 )
             }
+            // Un appui à côté du bouton ne lance pas la dictée. Pendant l'écoute, le doigt tient déjà l'écran.
+            if (writing && state !is ScreenState.Listening) Box(
+                Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }.padding(horizontal = 24.dp, vertical = 12.dp),
+            ) { StopButton(onStop) }
             if (state is ScreenState.NotReady) Hint(hint(state.missing))
             if (state is ScreenState.Problem) ProblemContent(state, onWrite, onDiscard, onSettings)
             if (state is ScreenState.Listening) Heard(state.heard, Modifier.weight(1f, fill = false))

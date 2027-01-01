@@ -108,6 +108,7 @@ class FakeCard(scope: CoroutineScope) : CardLink {
     override suspend fun readSettings() = CardSettings()
     override suspend fun writeSettings(settings: CardSettings) = settings
     override suspend fun typeTestPhrase() = Unit
+    override suspend fun stopTyping() { delay(20); checkLink(); clear() }
 
     fun dropLink() { state.value = LinkState.SEARCHING; status.value = null }
     fun restoreLink() { state.value = LinkState.CONNECTED; notifyStatus() }

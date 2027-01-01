@@ -32,4 +32,7 @@ interface CardLink {
     /** Renvoie les réglages relus sur la carte. */
     suspend fun writeSettings(settings: CardSettings): CardSettings
     suspend fun typeTestPhrase()
+
+    /** Abandonne le texte que la carte n'a pas encore tapé. */
+    suspend fun stopTyping()
 }

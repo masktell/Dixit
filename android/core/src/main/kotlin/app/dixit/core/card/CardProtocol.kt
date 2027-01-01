@@ -28,6 +28,7 @@ object CardProtocol {
     const val POINTER = "14b90007-571d-4194-90c6-4b40536dadf3"
 
     const val COMMAND_TEST: Byte = 1
+    const val COMMAND_CLEAR: Byte = 2
     const val HEADER_BYTES = 8
     const val MAX_TEXT_BYTES = 236
 

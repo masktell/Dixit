@@ -482,4 +482,45 @@ class DictationTest {
         pass(1)
         assertNull(state.unheardText)
     }
+
+    @Test fun `annulation après le lever du doigt, rien d'autre n'est écrit`() = bench {
+        startReady()
+        sessions[0].say(SpeechEvent.Partial("Une phrase. Une autre."))
+        dictation.release()
+        pass(1)
+        assertTrue(state.finishing)
+        dictation.cancel()
+        sessions[0].say(SpeechEvent.Final("Une phrase. Une autre."))
+        pass(5_000)
+        assertTrue(written.isEmpty(), "$written")
+        assertTrue(sessions[0].closed)
+        assertFalse(state.finishing)
+        assertNull(state.problem)
+    }
+
+    @Test fun `annulation de deux dictées en attente, la suivante marche`() = bench {
+        startReady()
+        dictation.release()
+        pass(1)
+        hold(1_000)
+        dictation.cancel()
+        pass(1)
+        assertEquals(1, sessions.size)
+        startReady()
+        dictation.release()
+        pass(1)
+        sessions[1].say(SpeechEvent.Final("Suite."))
+        pass(2_000)
+        assertEquals(listOf("Suite. "), written)
+        assertFalse(state.finishing)
+    }
+
+    @Test fun `annulation pendant la parole, micro fermé`() = bench {
+        startReady()
+        dictation.cancel()
+        pass(1)
+        assertFalse(mic.open || state.listening || state.finishing)
+        dictation.release()
+        assertFalse(state.tooShort)
+    }
 }

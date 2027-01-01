@@ -13,6 +13,7 @@ import app.dixit.core.control.RemoteControl
 import app.dixit.core.dictation.Dictation
 import app.dixit.core.screen.ScreenState
 import app.dixit.core.screen.screenState
+import app.dixit.core.snippet.Snippet
 import app.dixit.core.speech.LocalEngineException
 import app.dixit.core.speech.LocalTranscriber
 import app.dixit.core.speech.SpeechConfig
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.io.FileNotFoundException
 import java.security.SecureRandom
 import java.time.LocalDate
@@ -46,6 +48,7 @@ class DixitController(context: Context) {
     private val online = ScribeTranscriber()
 
     val store = SettingsStore(context)
+    val snippets = SnippetStore(File(context.filesDir, "raccourcis.txt"))
     val update = UpdateChecker(
         installed = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
         remembered = store.publishedVersion,
@@ -53,6 +56,9 @@ class DixitController(context: Context) {
     )
     val link = BleCardLink(context, store, scope)
     private val writer = CardWriter(link, scope) { random.nextInt(1, Int.MAX_VALUE).toLong() }
+
+    /** Faux tant qu'un texte attend d'être tapé ou qu'une décision est attendue. */
+    val writerIdle: StateFlow<Boolean> = writer.dictationIdle
 
     val remote = RemoteControl(writer, PointerSender(link, scope), link, scope, { store.settings.value.feel })
     val air = AirSensors(context)
@@ -83,13 +89,17 @@ class DixitController(context: Context) {
 
     val screen: StateFlow<ScreenState> = combine(
         combine(store.settings, modelPresent) { settings, present -> settings.missingSpeech(present) },
-        link.state, dictation.state, writer.unwritten, writer.dictationIdle,
-    ) { missing, card, speech, unwritten, idle ->
-        screenState(missing, card, speech, unwritten, idle)
+        link.state, dictation.state, writer.unwritten, combine(writer.dictationIdle, writer.stopped, ::Pair),
+    ) { missing, card, speech, unwritten, (idle, stopped) ->
+        screenState(missing, card, speech, unwritten, idle, stopped)
     }.stateIn(
         scope, SharingStarted.Eagerly,
         screenState(store.settings.value.missingSpeech(true), link.state.value, dictation.state.value, null, true),
     )
+
+    /** Vrai tant que [stopWriting] a quelque chose à arrêter : un texte qui s'écrit, ou une dictée encore à transcrire. */
+    val writing: StateFlow<Boolean> = combine(writer.writing, dictation.state) { typing, speech -> typing || speech.finishing }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     private var leaving: Job? = null
     private var updating: Job? = null
@@ -193,6 +203,17 @@ class DixitController(context: Context) {
 
     /** Une touche, pas un texte dicté : l'écran ne change pas, et elle est abandonnée si la carte est coupée. */
     fun enter() = writer.enqueueKeys("\n")
+
+    /** Envoie un raccourci, sauf si un autre texte est en route : un double appui l'écrirait deux fois. */
+    fun send(snippet: Snippet) {
+        if (link.state.value == LinkState.CONNECTED && writerIdle.value && dictation.state.value.problem == null) writer.enqueue(snippet.text)
+    }
+
+    /** Arrête tout ce qui s'écrit ou allait s'écrire, d'où que vienne le texte. */
+    fun stopWriting() {
+        dictation.cancel()
+        writer.stop()
+    }
 
     /** Écrit le texte de l'écran orange. */
     fun write() {

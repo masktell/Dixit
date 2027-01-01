@@ -28,7 +28,7 @@ Parler dans son téléphone et voir le texte s'écrire sur n'importe quel ordina
 - Le protocole de la carte est décrit dans `docs/protocole.md`. Une carte qui ne connaît pas la souris continue de dicter.
 - Transcription **en ligne**, par ElevenLabs, en direct ou après la dictée selon le modèle, avec la clé de l'utilisateur, jamais inscrite dans le code.
 - Transcription **locale**, par Whisper large v3, sur les téléphones 64 bits (arm64) qui ont les instructions nécessaires. Aucun son ni texte ne quitte alors le téléphone, sauf vers la carte.
-- Ni la voix ni le texte ne sont enregistrés sur le téléphone ou écrits dans un journal.
+- Ni la voix ni le texte dicté ne sont enregistrés sur le téléphone ou écrits dans un journal. Les raccourcis sont gardés dans l'espace privé de l'application.
 
 ## Écran principal
 
@@ -39,13 +39,13 @@ Tout l'écran est le bouton. Un pétrel en 3D occupe le haut et vit l'action en 
 | Gris | Carte non connectée, Bluetooth du téléphone coupé, clé ou modèle local absent | « Carte non connectée », « Bluetooth désactivé », « Clé ElevenLabs absente » ou « Modèle local absent » | Ouvre les paramètres s'il manque la clé, le modèle ou l'association, propose d'activer le Bluetooth s'il est coupé |
 | Bleu | Prêt | « Maintenir pour parler » | Commence la dictée |
 | Rouge | Doigt posé, micro ouvert | « Je t'écoute » | Relâcher termine |
-| Bleu foncé | Doigt relevé, fin du texte en cours | « J'écris… » | Commence une nouvelle dictée |
+| Bleu foncé | Doigt relevé, fin du texte en cours | « J'écris… » | Commence une nouvelle dictée ; « Arrêter » arrête le texte |
 | Orange | Texte non écrit, ou erreur | Ce qui s'est passé | Affiche le texte et les choix |
 
 - **À l'appui :** vibration, écran rouge, pétrel qui réagit à la force de la voix, texte entendu affiché en bas.
 - **Au relâchement :** vibration plus courte, micro coupé aussitôt.
 - **Appui de moins de 0,3 seconde :** rien n'est envoyé, et « Maintiens pour parler » s'affiche.
-- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris (et le clavier) et `↵` (tape Entrée). Ils sont masqués pendant la dictée. Un appui entre ces boutons est sans effet, et `↵` ne change pas l'écran.
+- **Autour du bouton :** ⚙ en haut à droite ; en bas, la souris (et le clavier), les raccourcis et `↵` (tape Entrée). Ils sont masqués pendant la dictée. Un appui entre ces boutons est sans effet, et `↵` ne change pas l'écran.
 - L'écran reste allumé pendant la dictée et jusqu'à la fin de l'écriture.
 - Quitter l'application, un appel ou un geste interrompu par le système valent un relâchement.
 
@@ -70,6 +70,16 @@ Pétrel géant aux yeux bleus légèrement froncés, casque rouge et blanc à mi
 - **Fluidité :** 60 images par seconde au plus, mesurées sur un Galaxy A52s. L'image est calculée sur 860 pixels de large au plus ; les petites plumes, les paupières et les yeux ne projettent pas d'ombre. Aucun calcul quand l'application n'est pas visible.
 - L'icône de l'application montre sa tête et son casque en aplats, sur un fond bleu nuit quadrillé ; le micro est le seul point vert. Une version unie sert aux icônes à thème.
 - Si la 3D ne peut pas démarrer, l'écran reste utilisable sans le pétrel.
+
+### Arrêter le texte
+
+Tant qu'un texte s'écrit, le bouton **Arrêter** est présent sur chaque écran : principal, souris, raccourcis et paramètres. Il vaut pour une dictée, un raccourci, la phrase d'essai ou un long texte collé au clavier.
+
+- La carte s'arrête au caractère suivant. Ce qui est déjà tapé reste sur l'ordinateur ; la suite est oubliée, y compris une dictée encore à transcrire.
+- Si la carte est déconnectée, elle reçoit l'ordre à son retour.
+- Un texte resté dans la carte après une coupure s'arrête de la même façon.
+- Pendant l'écoute, le doigt tient l'écran principal : le bouton apparaît au relâchement.
+- Le pétrel ne se réjouit pas d'un texte arrêté.
 
 ### Écran orange
 
@@ -161,6 +171,27 @@ L'application retient le dernier mode choisi. **Air** est masqué si le téléph
 - Avec Ctrl, Alt ou Windows actif, une lettre fait un raccourci selon le clavier choisi : Ctrl+A reste Ctrl+A en AZERTY.
 - Un caractère que l'ordinateur ne peut pas recevoir, comme un emoji, est signalé et ignoré.
 - **Coupure :** ce qui n'a pas été tapé est abandonné et signalé. Des touches ne sont jamais renvoyées plus tard, car le curseur a pu changer de place. Seul le texte dicté est proposé à l'écran orange.
+
+## Raccourcis
+
+Un raccourci est un texte prêt à envoyer : un nom et un contenu, en nombre illimité. L'icône en bas de l'écran principal ouvre la liste, même sans carte, clé ni modèle local.
+
+- **Liste :** par ordre alphabétique, avec une recherche dans les noms et les textes, sans tenir compte des accents ni des majuscules. Toucher un raccourci l'envoie ; ✎ le modifie ou le supprime ; + en crée un ; ⋮ importe ou exporte.
+- **Envoi :** possible quand la carte est connectée. Tant qu'un texte s'écrit, un autre appui est sans effet, pour ne pas l'écrire deux fois. L'écran reste allumé pendant l'écriture.
+- **Contenu :** tapé tel quel, sans espace ajoutée. Un retour à la ligne tape Entrée, une tabulation tape Tab. Seules les lignes vides du début et de la fin sont retirées.
+- **Coupure :** le texte non écrit suit les mêmes règles qu'une dictée, avec « Écrire » et « Effacer » dans la liste.
+- **Modification :** quitter sans enregistrer et supprimer demandent une confirmation.
+- **Import :** les raccourcis du fichier s'ajoutent à la liste, rien n'est effacé. Un raccourci identique est ignoré ; un même nom avec un autre texte donne deux raccourcis.
+- **Fichier :** texte UTF-8, à préparer aussi sur l'ordinateur. L'UTF-16 et l'ancien codage de Windows sont lus. Une ligne du texte qui ressemble à un nom y est précédée de `\`.
+
+```
+=== ECG normal ===
+Rythme sinusal régulier.
+Axe normal.
+
+=== Examen cardio normal ===
+B1 B2 réguliers, pas de souffle.
+```
 
 ## Nouvelle version
 
@@ -304,7 +335,7 @@ Une dictée commencée pendant que la précédente se termine est enregistrée t
 
 | Module | Rôle | Dépend d'Android |
 |---|---|---|
-| `core` | Protocole de la carte, découpage du texte et du son, suivi des messages, messages d'ElevenLabs, mouvements du pétrel, gestes de la souris et mouvement en l'air, touches maintenues, hésitations, états de l'écran, tables des claviers | Non |
+| `core` | Protocole de la carte, découpage du texte et du son, suivi des messages, messages d'ElevenLabs, mouvements du pétrel, gestes de la souris et mouvement en l'air, touches maintenues, raccourcis et leur fichier, hésitations, états de l'écran, tables des claviers | Non |
 | `whisper` | Transcription sur le téléphone, par whisper.cpp | Oui |
 | `app` | Écrans, micro, Bluetooth, connexion à ElevenLabs, réglages | Oui |
 
@@ -314,11 +345,12 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 
 **Sur le PC :**
 - découpage : accents, caractères de 1 à 4 octets, limite exacte ;
-- suivi des messages : doublon, file pleine, coupure courte, coupure longue, session à zéro, texte abandonné ;
+- suivi des messages : doublon, file pleine, coupure courte, coupure longue, session à zéro, texte abandonné, arrêt ;
 - dictée : appui trop court, relâchement avant la connexion, deux dictées rapprochées, absence de réponse, chaque erreur d'ElevenLabs ;
 - dictée locale : découpage dans un silence, parole sans pause, silence complet, dictées rapprochées, chargement long, échec du modèle, mode changé en cours de route ;
 - hésitations : début, milieu et fin de phrase, mots proches conservés, phrases déjà écrites ;
 - souris et clavier : chaque geste, plusieurs inclinaisons du téléphone, modificateurs, touches abandonnées après une coupure, texte dicté conservé ;
+- raccourcis : aller-retour par le fichier, fichier préparé sur l'ordinateur, import sans doublon, recherche ;
 - pétrel : mouvement continu entre toutes les attitudes, ailes repliées hors fin de l'écriture, yeux parallèles, bec au sol pendant l'écriture ;
 - états de l'écran, dans les deux modes ;
 - schémas des claviers identiques aux tables de la carte.
@@ -333,6 +365,7 @@ L'état de l'écran se calcule à un seul endroit, à partir de la carte, de la 
 - application quittée doigt posé : le micro se coupe ;
 - souris : chaque ligne du tableau, en pavé et en l'air ; clic dans un champ puis dictée sans changer d'écran ; souris pendant une longue frappe ;
 - clavier : phrase longue tapée vite, avec effacements ; Ctrl+Alt+Suppr, Alt+Tab, sélection multiple avec Ctrl, Ctrl+A en AZERTY ;
+- raccourcis : texte de plusieurs lignes, carte débranchée pendant l'envoi, export puis import ;
 - application quittée ou carte débranchée, un bouton tenu : rien ne reste enfoncé ;
 - fluidité de chaque attitude du pétrel, pendant un calcul local compris.
 

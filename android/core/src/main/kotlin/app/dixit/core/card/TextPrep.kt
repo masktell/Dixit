@@ -10,9 +10,13 @@ object TextPrep {
 
     /** Texte prêt à taper, suivi d'une espace, ou null s'il n'y a rien à écrire. */
     fun prepare(raw: String): String? {
-        val text = Normalizer.normalize(raw, Normalizer.Form.NFC).replace(keys, "").replace(blanks, " ").trim()
+        val text = typed(raw).replace(blanks, " ").trim()
         return if (text.isEmpty()) null else "$text "
     }
+
+    /** Texte à taper tel quel : accents réunis, sauts de ligne simples, aucune touche cachée. */
+    fun typed(raw: String): String =
+        Normalizer.normalize(raw, Normalizer.Form.NFC).replace(keys, "").replace("\r\n", "\n").replace('\r', '\n')
 
     /** Morceaux de [maxBytes] octets UTF-8 au plus, sans caractère coupé, de préférence après une espace. */
     fun split(text: String, maxBytes: Int): List<String> {

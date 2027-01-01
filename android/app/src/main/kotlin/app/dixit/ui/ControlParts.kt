@@ -76,12 +76,14 @@ class ControlActions(
     /** Renvoie faux si la dictée n'a pas pu commencer. */
     val press: () -> Boolean,
     val release: () -> Unit,
+    /** Arrête le texte en cours d'écriture. */
+    val stop: () -> Unit,
     val back: () -> Unit,
 )
 
 /**
  * État de la carte et de la dictée sur l'écran Souris. [controls] : vrai si la carte connaît la souris et les touches,
- * faux si elle est à mettre à jour, null si elle n'est pas connectée.
+ * faux si elle est à mettre à jour, null si elle n'est pas connectée. [writing] : un texte s'écrit.
  */
 data class ControlState(
     val screen: ScreenState,
@@ -89,6 +91,7 @@ data class ControlState(
     val modifiers: ModifierState = ModifierState(),
     val notice: String? = null,
     val windows: Boolean = true,
+    val writing: Boolean = false,
 )
 
 private const val GUIDE_ADDRESS = "https://masktell.github.io/Dixit/"
@@ -135,7 +138,10 @@ internal fun ControlFrame(state: ControlState, actions: ControlActions, title: @
                     else -> Message("Carte non connectée", null)
                 }
             }
-            Band(state, actions.back)
+            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                Band(state, actions.back)
+                if (state.writing) StopButton(actions.stop)
+            }
         }
     }
 }

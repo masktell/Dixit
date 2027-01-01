@@ -11,7 +11,8 @@ enum class Missing { KEY, PAIRING, PAIRING_AGAIN, BLUETOOTH, CARD, LOCAL_MODEL }
 
 sealed interface ScreenState {
     data class NotReady(val missing: Missing) : ScreenState
-    data class Ready(val tooShort: Boolean) : ScreenState
+    /** [stopped] : le dernier texte a été arrêté avant la fin. */
+    data class Ready(val tooShort: Boolean, val stopped: Boolean = false) : ScreenState
     data class Listening(val heard: String, val level: Float) : ScreenState
     data object Finishing : ScreenState
 
@@ -32,6 +33,7 @@ fun screenState(
     dictation: DictationState,
     unwritten: Unwritten?,
     writerIdle: Boolean,
+    stopped: Boolean = false,
 ): ScreenState {
     val problem = dictation.problem
     return when {
@@ -44,13 +46,14 @@ fun screenState(
         unwritten != null -> ScreenState.Problem(
             phrase(unwritten.problem), unwritten.text, unwritten.maybePartlyTyped, opensSettings = false,
         )
+        // Un raccourci s'écrit même quand la dictée n'est pas prête.
+        link == LinkState.CONNECTED && (dictation.finishing || !writerIdle) -> ScreenState.Finishing
         missingSpeech != null -> ScreenState.NotReady(missingSpeech)
         link == LinkState.NOT_PAIRED -> ScreenState.NotReady(Missing.PAIRING)
         link == LinkState.BLUETOOTH_OFF -> ScreenState.NotReady(Missing.BLUETOOTH)
         link == LinkState.PAIRING_REFUSED -> ScreenState.NotReady(Missing.PAIRING_AGAIN)
         link == LinkState.SEARCHING -> ScreenState.NotReady(Missing.CARD)
-        dictation.finishing || !writerIdle -> ScreenState.Finishing
-        else -> ScreenState.Ready(dictation.tooShort)
+        else -> ScreenState.Ready(dictation.tooShort, stopped)
     }
 }
 

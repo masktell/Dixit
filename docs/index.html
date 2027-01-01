@@ -25,6 +25,7 @@
   a { color:var(--bleu) }
   img { max-width:100%; height:auto; border-radius:14px }
   figure { margin:16px 0; text-align:center }
+  pre { background:var(--fond); border-radius:14px; padding:14px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.9rem }
   .gestes { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; list-style:none; padding:0; counter-reset:g }
   .gestes li { margin:0; background:var(--fond); border-radius:14px; padding:14px 10px; text-align:center; counter-increment:g }
   .gestes li::before { content:counter(g); display:grid; place-items:center; width:30px; height:30px; margin:0 auto 6px; border-radius:50%; background:var(--clair); color:var(--texte); font-weight:700 }
@@ -139,6 +140,24 @@
     <li><strong>⚡</strong> : Ctrl + Alt + Suppr, Alt + Tab et la touche Windows.</li>
     <li><strong>Vitesses</strong> du curseur et de la roulette : dans ⚙, «&nbsp;Souris&nbsp;».</li>
   </ul>
+</section>
+
+<section id="raccourcis">
+  <h2>Raccourcis</h2>
+  <p>Un raccourci est un texte tout prêt, avec un nom. Touche l'icône en forme de feuille en bas de l'écran, puis un nom : le texte s'écrit là où se trouve le curseur.</p>
+  <ul>
+    <li><strong>+</strong> : crée un raccourci. Le crayon le modifie ou le supprime.</li>
+    <li><strong>Arrêter</strong> : ce bouton, présent sur tous les écrans pendant l'écriture, arrête le texte aussitôt.</li>
+    <li><strong>Retour à la ligne</strong> : il tape Entrée, ce qui valide ou envoie dans certains logiciels.</li>
+    <li><strong>⋮</strong> : importe ou exporte la liste. L'import ajoute, il n'efface rien.</li>
+  </ul>
+  <p>Pour préparer tes textes sur l'ordinateur, écris-les dans le Bloc-notes, chaque nom entre des signes égal, puis importe le fichier :</p>
+  <pre>=== Signature ===
+Cordialement,
+Le secrétariat
+
+=== Accusé de réception ===
+Bonjour, votre message est bien arrivé.</pre>
 </section>
 
 <section id="voyant">

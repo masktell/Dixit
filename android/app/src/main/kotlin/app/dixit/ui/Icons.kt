@@ -27,6 +27,11 @@ object DixitIcons {
     val Shortcuts = icon("M13,2L4,14h6l-1,8l9,-12h-6z")
     val Scroll = icon("M12,3l5,5h-3.5v8H17l-5,5l-5,-5h3.5V8H7z")
 
+    val Snippets = icon("M6,2a2,2 0 0 0 -2,2v16a2,2 0 0 0 2,2h12a2,2 0 0 0 2,-2V8l-6,-6zM13,3.5L18.5,9H13zM7,12h10v2H7zM7,16h7v2H7z")
+    val Add = icon("M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z")
+    val More = icon("M12,4a2,2 0 1 0 0,4a2,2 0 0 0 0,-4zM12,10a2,2 0 1 0 0,4a2,2 0 0 0 0,-4zM12,16a2,2 0 1 0 0,4a2,2 0 0 0 0,-4z")
+
+    val Stop = icon("M6,6h12v12H6z")
     val Next = icon("M9.4,18L8,16.6l4.6,-4.6L8,7.4L9.4,6l6,6z")
     val Check = icon("M9,16.2L4.8,12l-1.4,1.4L9,19L21,7l-1.4,-1.4z")
     val Open = icon("M19,19H5V5h7V3H5a2,2 0 0 0 -2,2v14a2,2 0 0 0 2,2h14a2,2 0 0 0 2,-2v-7h-2zM14,3v2h3.6l-9.8,9.8l1.4,1.4L19,6.4V10h2V3z")

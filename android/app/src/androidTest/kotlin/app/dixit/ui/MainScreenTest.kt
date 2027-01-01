@@ -40,6 +40,7 @@ class MainScreenTest {
     private var newVersion by mutableStateOf<String?>(null)
     private var inset = 0
     private var connected by mutableStateOf(false)
+    private var writing by mutableStateOf(false)
 
     private fun show(first: ScreenState = ScreenState.Ready(false)) {
         state = first
@@ -57,7 +58,8 @@ class MainScreenTest {
                 onDiscard = { calls += "discard" }, onSettings = { calls += "settings" },
                 onBluetooth = { calls += "bluetooth" },
                 newVersion = newVersion, onDownload = { calls += "download" },
-                cardConnected = connected, onMouse = { calls += "mouse" },
+                cardConnected = connected, onMouse = { calls += "mouse" }, onSnippets = { calls += "snippets" },
+                writing = writing, onStop = { calls += "stop" },
             )
         }
     }
@@ -70,6 +72,26 @@ class MainScreenTest {
     }
 
     private fun expect(vararg expected: String) = assertEquals(expected.toList(), calls)
+
+    @Test fun raccourcis_ouverts_meme_sans_carte() {
+        show(ScreenState.NotReady(Missing.CARD))
+        rule.onNodeWithContentDescription("Raccourcis").performClick()
+        expect("snippets")
+    }
+
+    @Test fun arreter_l_ecriture() {
+        show()
+        rule.onNodeWithText("Arrêter").assertDoesNotExist()
+        writing = true
+        for (shown in listOf(
+            ScreenState.Finishing, ScreenState.NotReady(Missing.KEY),
+            ScreenState.Problem("Carte déconnectée", "Bonjour", checkComputer = true, opensSettings = false),
+        )) {
+            state = shown
+            rule.onNodeWithText("Arrêter").assertIsDisplayed().performClick()
+        }
+        expect("stop", "stop", "stop")
+    }
 
     @Test fun maintenir_puis_lever() {
         show()
@@ -244,6 +266,7 @@ class MainScreenTest {
         )
         for ((name, shown) in states) {
             state = shown
+            writing = shown is ScreenState.Finishing
             rule.waitForIdle()
             Thread.sleep(1_100)  // le temps que le pétrel prenne la pose
             File(folder, "$name.png").outputStream().use {

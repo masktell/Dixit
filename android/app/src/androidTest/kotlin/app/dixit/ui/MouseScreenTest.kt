@@ -52,7 +52,7 @@ class MouseScreenTest {
             modifier = { key, down -> calls += "$key $down" }, shortcut = { calls += it.label },
             press = { calls += "press"; state = state.copy(screen = ScreenState.Listening("", 0f)); true },
             release = { calls += "release"; state = state.copy(screen = ScreenState.Ready(false)) },
-            back = { calls += "back" },
+            stop = { calls += "stop" }, back = { calls += "back" },
         )
         val actions = MouseActions(
             pad = { pad += it }, strip = { calls += "strip" },
@@ -75,6 +75,15 @@ class MouseScreenTest {
         node("Maintenir pour parler").performTouchInput { up() }
         rule.waitForIdle()
         assertEquals(listOf("enter", "press", "release"), calls)
+    }
+
+    @Test fun arreter_l_ecriture() {
+        show()
+        rule.onNodeWithText("Arrêter").assertDoesNotExist()
+        state = state.copy(screen = ScreenState.Finishing, writing = true)
+        rule.onNodeWithText("Arrêter").performClick()
+        assertEquals(listOf("enter", "stop"), calls)
+        assertTrue(pad.isEmpty())
     }
 
     @Test fun micro_grise_sans_cle_souris_utilisable() {

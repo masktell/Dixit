@@ -32,6 +32,8 @@ Le pétrel montre toujours ce qui se passe : il dort quand la carte est absente,
 - 🛟 **Ne pas perdre ton texte en silence** : si une phrase déjà transcrite n'a pas pu s'écrire, elle s'affiche en orange avec « Écrire » et « Effacer ».
 - 🖱️ **Servir de souris** : l'écran devient un pavé tactile, ou le curseur suit le téléphone que tu bouges dans l'air. Clics, glisser-déposer, défilement, Ctrl+Alt+Suppr et Alt+Tab compris.
 - 🔡 **Servir de clavier** : ce que tu tapes sur le téléphone s'écrit aussitôt sur l'ordinateur, avec les flèches, Échap et F1 à F12.
+- ✋ **Arrêter à tout moment** : pendant qu'un texte s'écrit, le bouton « Arrêter » est là, quel que soit l'écran.
+- 📋 **Envoyer des textes tout prêts** : crée autant de raccourcis que tu veux, un nom et un texte. Tu touches le nom, le texte entier s'écrit. La liste s'importe et s'exporte dans un simple fichier texte.
 - 🎤 **Dicter sans changer d'écran** : la souris, le clavier et le bouton pour parler tiennent sur le même écran.
 - 🤐 **Oublier les « euh »** : les hésitations ne s'écrivent pas.
 - ↵ **Passer à la ligne** sans toucher à l'ordinateur.
@@ -79,7 +81,7 @@ Voici le trajet d'une phrase, de ta bouche jusqu'à l'ordinateur :
 
 - **En ligne, ta voix est envoyée à ElevenLabs**, qui la transforme en texte et peut la conserver. Ne dicte pas d'information confidentielle, comme l'identité d'une personne.
 - **En local, ta voix reste sur le téléphone** : seul le texte part, vers la carte.
-- **Dixit ne garde rien** : ni la voix ni le texte ne sont enregistrés sur le téléphone ou dans la carte.
+- **Dixit ne garde rien** : ni la voix ni le texte dicté ne sont enregistrés sur le téléphone ou dans la carte. Seuls les raccourcis que tu crées restent sur le téléphone ; n'y mets pas l'identité d'une personne.
 - **Ta clé ElevenLabs est chiffrée** et reste sur ton téléphone.
 - **La carte n'obéit qu'aux téléphones que tu as associés**, en appuyant sur son bouton.
 
